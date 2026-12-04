@@ -1,16 +1,17 @@
 # Análise em R
 
-Rode `Rscript analise/executar.R` da raiz. O script carrega os módulos em ordem e executa todos os experimentos.
+Execute `Rscript analise/executar.R` na raiz do projeto.
 
-| Arquivo | Responsabilidade |
-| --- | --- |
-| `01_dados.R` | Gera os cenários simulados e carrega as partições Pima do pacote MASS. |
-| `02_modelos.R` | Ajusta e prevê com os cinco classificadores, calcula métricas e seleciona hiperparâmetros por validação cruzada. |
-| `03_experimentos.R` | Executa as simulações e a aplicação. Cada bloco tem uma semente própria. |
-| `04_saidas.R` | Resume as repetições e exporta tabelas, figuras e versões do ambiente. |
+| Bloco | Treino e teste | Métodos |
+| --- | --- | --- |
+| Fronteiras em 2D | 300 casos de treino, 3.000 de teste, 20 repetições por cenário | LDA, QDA, Naive Bayes, KNN e SVM radial |
+| Tamanho amostral | Treinos de 20, 40, 80, 150, 300 e 600 casos, 3.000 de teste, 50 repetições por condição | LDA, QDA e Naive Bayes, com sete preditores e covariâncias iguais ou diferentes |
+| Pima | 200 casos de treino e 332 de teste nas partições do MASS | Os cinco classificadores |
 
-Nas simulações bidimensionais, KNN usa `k = 15` e a SVM radial usa `C = 2` e `gamma = 1/p`. Na base Pima, os dois métodos usam as mesmas cinco dobras estratificadas de treino e são selecionados pela acurácia balanceada média. Em cada ajuste, inclusive dentro das dobras, a padronização usa somente o subconjunto de treino correspondente.
+Os modelos usam o mesmo treino e teste dentro de cada repetição. No segundo bloco, cada regime compartilha o teste entre tamanhos de treino dentro da repetição. Os treinos são gerados separadamente. No regime de covariâncias diferentes, a segunda classe tem sinal oposto na correlação dos dois primeiros preditores e maior variância em três outros.
 
-No experimento gaussiano, ambas as classes são simuladas com médias opostas. O regime de covariâncias iguais usa correlação 0,75 entre os dois primeiros preditores em ambas as classes. No regime de covariâncias diferentes, a segunda classe usa correlação −0,75 nesse par e tem maior variância em três outros preditores. Cada repetição gera um teste independente do treino, compartilhado entre tamanhos amostrais e modelos dentro do regime. Os treinos são gerados separadamente para cada tamanho.
+Na simulação em 2D, KNN usa `k = 15` e SVM radial usa `C = 2` e `gamma = 1/p`. Na Pima, os dois modelos usam as mesmas cinco dobras estratificadas, com padronização recalculada a cada dobra. A seleção usa a acurácia balanceada média de validação. A tabela de dobras registra as contagens por classe, sem rótulos individuais.
 
-Os tempos registrados separam ajuste e predição e excluem o tempo da validação cruzada. São medições de tempo decorrido dependentes da máquina e da resolução do relógio. No KNN, boa parte do custo aparece na predição.
+A acurácia balanceada é a média da sensibilidade e da especificidade. Na Pima, o bootstrap pareado reamostra os casos de teste separadamente em cada classe. O intervalo é condicionado aos modelos já ajustados.
+
+`05_diagnosticos.R` adapta a QDA manual de Leonardo e compara as classes preditas com as de `MASS::qda()`. Os tempos registrados descrevem esta execução. O custo de busca de hiperparâmetros fica fora da medição.

@@ -10,4 +10,3 @@ apresentacao/slides_qda_files/
 # Saídas completas, geradas pelo pipeline
 /resultados/tabelas/simulacoes_2d_repeticoes.csv
 /resultados/tabelas/tamanho_repeticoes.csv
-/resultados/session-info.txt

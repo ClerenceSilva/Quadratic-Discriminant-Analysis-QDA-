@@ -1,7 +1,7 @@
 ---
 title: "Análise Discriminante Quadrática"
 subtitle: "Quando vale estimar uma covariância por classe?"
-author: "Grupo do seminário"
+author: "Vinicius de Lima Santana, João Victor Pietchaki Gonçalves e Leonardo Eizo Sakai"
 institute: "APRENDIZADO SUPERVISIONADO · UFPR"
 lang: pt-BR
 
@@ -254,7 +254,7 @@ format:
             at ([xshift=8mm,yshift=-7mm]current page.north west) {\insertinstitute};
 
           \node[anchor=south west,align=left,text width=9cm,text=HoloInk,font=\bfseries]
-            at ([xshift=13mm,yshift=9mm]current page.south west) {\insertauthor};
+            at ([xshift=13mm,yshift=9mm]current page.south west) {Vinicius de Lima Santana\\João Victor Pietchaki Gonçalves\\Leonardo Eizo Sakai};
 
           \node[anchor=south east,text=HoloMuted,font=\scriptsize,align=right]
             at ([xshift=-13mm,yshift=9mm]current page.south east) {\insertdate};
@@ -404,17 +404,13 @@ tema <- theme_minimal(base_size = 12) +
   )
 ```
 
-## Quando a fronteira precisa ser curva?
+## Por que estudar a QDA?
 
-A QDA classifica uma observação combinando três informações de cada classe.
+Escolhemos a QDA para investigar quando as diferenças na dispersão das classes justificam uma fronteira mais flexível.
 
-1. **Centro** — quais valores são típicos daquela classe?
-2. **Covariância** — como os preditores variam juntos dentro dela?
-3. **Probabilidade a priori** — quão frequente é a classe?
+O professor autorizou o trio. A divisão do trabalho contemplou três partes complementares do estudo: explicar o método, testar as fronteiras simuladas e analisar a aplicação à base Pima.
 
-> Se as classes têm dispersões diferentes, a mesma distância ao centro pode ter significados diferentes.
-
-## Da distribuição à decisão
+## Como a QDA atribui uma classe?
 
 Suponha $X\mid Y=k\sim\mathcal{N}_p(\mu_k,\Sigma_k)$. A regra escolhe a classe com o maior escore.
 
@@ -439,14 +435,14 @@ Com **7 preditores e 2 classes**, são **28 parâmetros de covariância** para a
 
 A QDA exige covariâncias invertíveis. Com $p$ preditores, são necessárias mais de $p$ observações por classe e ausência de colinearidade exata.
 
-## Quatro geometrias para testar as fronteiras
+## Elipses e espirais pedem fronteiras diferentes
 
 ```{r}
 #| results: asis
-fig("fronteiras.png", 0.66)
+fig("fronteiras_video.png", 0.69)
 ```
 
-Exemplo ilustrativo de um treino. Os fundos mostram as regiões previstas por LDA e QDA.
+Os pontos são do treino. As cores de fundo mostram a classe prevista por cada modelo.
 
 ## Onde as fronteiras quadráticas ajudam?
 
@@ -466,7 +462,7 @@ cat(knitr::kable(tabela, format = "latex", booktabs = TRUE), sep = "\n")
 
 Acurácia balanceada média (%). 20 repetições por cenário, com 300 casos de treino e 3.000 de teste. KNN e SVM usaram hiperparâmetros fixos.
 
-**Nas espirais**, a QDA ficou perto de 50%. KNN e SVM capturaram uma fronteira que exige mais flexibilidade.
+**Nos círculos**, uma fronteira quadrática pode separar as classes pelo raio. **Nas espirais**, KNN e SVM radial acompanham melhor as voltas.
 
 ## O tamanho do treino muda a comparação
 
@@ -477,29 +473,27 @@ fig("tamanho_amostral.png", 0.64)
 
 Duas classes balanceadas, 7 preditores e 50 repetições por condição. Em cada repetição, os modelos são avaliados nos mesmos 3.000 casos de teste.
 
-## A vantagem depende das covariâncias
+## Com mais dados, a vantagem ficou mais estável
 
 ```{r}
 #| results: asis
 dif <- read.csv(file.path(TAB, "tamanho_contraste.csv"), fileEncoding = "UTF-8")
-ordem_n <- c(20, 80, 600)
-comparar_n <- data.frame("Observações de treino" = ordem_n, check.names = FALSE)
-for (regime in c("Iguais", "Diferentes")) {
-  linhas <- dif[dif$regime == regime, ]
-  comparar_n[[regime]] <- formatC(linhas$diferenca_pp[match(ordem_n, linhas$n)],
-                                   digits = 1, format = "f", decimal.mark = ",")
-}
-cat(knitr::kable(comparar_n, format = "latex", booktabs = TRUE), sep = "\n")
+tab <- subset(dif, regime == "Diferentes" & n %in% c(20, 80, 600))
+tabela_n <- data.frame(
+  "Treino" = tab$n,
+  "Diferença média (p.p.)" = pct(tab$diferenca_pp / 100),
+  "Desvio-padrão (p.p.)" = pct(tab$dp_pp / 100),
+  "Vitórias da QDA" = paste0(tab$vitorias_qda, "/", tab$repeticoes),
+  check.names = FALSE
+)
+cat(knitr::kable(tabela_n, format = "latex", booktabs = TRUE), sep = "\n")
 ```
 
-Diferença média pareada **QDA − LDA** em acurácia balanceada (p.p.). Valores positivos indicam vantagem da QDA.
-
-- Covariâncias iguais favorecem o compartilhamento da informação entre classes.
-- Quando as covariâncias diferem, a QDA precisa de dados suficientes para estimá-las.
+Diferença pareada **QDA − LDA** com covariâncias diferentes. Com covariâncias iguais, a **LDA teve maior acurácia balanceada média** nos seis tamanhos de treino.
 
 ## Aplicação à base Pima
 
-**Problema.** Classificar o status observado de diabetes em uma amostra histórica.
+**Problema.** Classificar o status observado de diabetes em uma amostra histórica de mulheres de origem Pima, com 21 anos ou mais, da região de Phoenix. Fonte: pacote MASS.
 
 - Sete preditores numéricos, incluindo glicose, IMC e idade.
 - Partições de MASS preservadas: **200 pessoas no treino e 332 no teste**.
@@ -521,38 +515,30 @@ cat(knitr::kable(tabela_pima, format = "latex", booktabs = TRUE), sep = "\n")
 
 Resultados em % no mesmo teste. A LDA obteve a maior acurácia balanceada. Sensibilidade mede acerto entre os casos positivos e especificidade, entre os negativos.
 
-## O que a QDA errou no teste?
+## Comparação dos erros na Pima
 
 ```{r}
 #| results: asis
 cm <- read.csv(file.path(TAB, "pima_confusao.csv"), fileEncoding = "UTF-8")
-cm <- subset(cm, modelo == "QDA")
-contagem <- xtabs(Freq ~ real + predita, data = cm)
-tabela_cm <- data.frame(
-  "Classe observada" = c("Negativa", "Positiva"),
-  "Prevista negativa" = as.integer(contagem[c("No", "Yes"), "No"]),
-  "Prevista positiva" = as.integer(contagem[c("No", "Yes"), "Yes"]),
+cm <- subset(cm, modelo %in% c("LDA", "QDA"))
+falsos_neg <- subset(cm, real == "Yes" & predita == "No")
+falsos_pos <- subset(cm, real == "No" & predita == "Yes")
+erros <- data.frame(
+  Modelo = falsos_neg$modelo,
+  "Falsos negativos (109 positivos)" = falsos_neg$Freq,
+  "Falsos positivos (223 negativos)" = falsos_pos$Freq[match(falsos_neg$modelo, falsos_pos$modelo)],
   check.names = FALSE
 )
-cat(knitr::kable(tabela_cm, format = "latex", booktabs = TRUE), sep = "\n")
+cat(knitr::kable(erros, format = "latex", booktabs = TRUE), sep = "\n")
+dif_pima <- read.csv(file.path(TAB, "pima_contraste.csv"))
 ```
 
-A QDA classificou como negativas **`r contagem["Yes", "No"]` de `r sum(contagem["Yes", ])`** observações positivas.
+Diferença de acurácia balanceada **QDA − LDA** de **`r pct(dif_pima$diferenca_pp / 100)` p.p.** O intervalo de 95% vai de **`r pct(dif_pima$inferior_pp / 100)` a `r pct(dif_pima$superior_pp / 100)` p.p.** no teste.
 
-O teste avalia uma partição histórica dessa população. A utilidade clínica ou a generalização para outras populações exigiria validação adicional.
+## Conclusão
 
-## Quando considerar a QDA?
+- Nas simulações, **covariâncias diferentes** favoreceram a QDA quando havia dados suficientes para estimá-las.
+- Nas espirais, a geometria exigiu uma fronteira mais flexível.
+- Na Pima, a **LDA obteve a maior acurácia balanceada** no teste. A comparação se refere a essa amostra histórica.
 
-- **Covariâncias distintas e bem estimadas.** A QDA pode melhorar a separação entre classes.
-- **Amostras pequenas ou covariâncias semelhantes.** LDA é uma referência importante por estimar menos parâmetros.
-- **Fronteiras mais complexas.** Compare com métodos mais flexíveis e avalie os erros de cada classe.
-
-**Referências.** James et al. (2021), *An Introduction to Statistical Learning*, 2ª ed., cap. 4. MASS, documentação da base Pima.
-
-## {.plain}
-
-```{=latex}
-\SlideFinal{Perguntas?}{Análise Discriminante Quadrática}
-  {Quando a flexibilidade da QDA compensa o custo de estimar mais parâmetros?}
-  {APRENDIZADO SUPERVISIONADO}
-```
+**Referências.** James et al. (2021), *An Introduction to Statistical Learning*, cap. 4. MASS, documentação da base Pima.

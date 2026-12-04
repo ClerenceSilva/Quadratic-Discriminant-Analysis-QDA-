@@ -1,8 +1,18 @@
-# Apresentação
+# Slides para a gravação
 
-- [`slides_qda.pdf`](slides_qda.pdf) é a apresentação no tema Prism.
-- [`slides_qda.qmd`](slides_qda.qmd) é o fonte editável. A capa usa “Grupo do seminário”. Edite a chave `author` para inserir os nomes dos integrantes.
+[PDF](slides_qda.pdf) · [Fonte Quarto](slides_qda.qmd)
 
-O roteiro foi dimensionado para cerca de 10 minutos. A apresentação começa pela regra de decisão e a diferença entre QDA e LDA, passa pelas simulações e termina com o teste na base Pima e suas limitações.
+O vídeo tem limite de 10 minutos. Esta divisão reserva 40 segundos para transições.
 
-Para compilar, execute `quarto render apresentacao/slides_qda.qmd` a partir da raiz. A apresentação importa as tabelas e figuras de [`resultados/`](../resultados/).
+| Tempo | Conteúdo |
+| --- | --- |
+| 0:00–0:45 | Apresentar os integrantes, registrar a autorização do trio e justificar a escolha da QDA. |
+| 0:45–2:30 | Explicar o escore, a fronteira e a diferença entre LDA e QDA. |
+| 2:30–4:30 | Contrastar elipses e espirais. Comentar círculos e covariância igual na tabela. |
+| 4:30–6:15 | Mostrar o efeito do tamanho do treino sobre a vantagem da QDA. |
+| 6:15–8:35 | Apresentar a origem da Pima, o desenho de avaliação e os erros por classe. |
+| 8:35–9:20 | Fechar com os resultados e o limite da aplicação. |
+
+Na abertura, expliquem como os três contribuíram para o desenvolvimento e para a gravação. Reservem uma fala para cada integrante.
+
+Para gerar o PDF, execute `quarto render apresentacao/slides_qda.qmd` da raiz do repositório.
