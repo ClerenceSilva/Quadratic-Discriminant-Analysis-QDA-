@@ -291,6 +291,11 @@ calcular_malha <- function(dados, metodos = metodos_graficos, n_grade = 200) {
   malha <- lapply(metodos, function(m) {
     mod <- ajustar(m, dados)
     g$pred <- predizer(mod, g)
+    # Preserve a sequência aleatória dos próximos ajustes ao medir a reclassificação.
+    estado <- get0(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    acc_treino <- tryCatch(mean(predizer(mod, dados) == dados$classe),
+                           finally = if (!is.null(estado)) assign(".Random.seed", estado, envir = .GlobalEnv))
+    g$acc_treino <- acc_treino
     g$metodo <- m
     g
   }) |> bind_rows()

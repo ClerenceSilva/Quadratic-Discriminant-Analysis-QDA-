@@ -126,7 +126,13 @@ tema_fronteiras <- tamanho +
         legend.box.spacing = grid::unit(5, "pt"))
 
 fronteira_slide <- function(malha, dados, equal = TRUE) {
-  plot_malha(malha, dados, equal = equal) + tema_fronteiras
+  taxas <- distinct(malha, metodo, acc_treino)
+  porcentagens <- formatC(100 * taxas$acc_treino, format = "f", digits = 1, decimal.mark = ",")
+  rotulos <- setNames(sprintf("%s\n(acc. treino %s%%)", taxas$metodo, porcentagens),
+                      as.character(taxas$metodo))
+  plot_malha(malha, dados, equal = equal) +
+    facet_wrap(~metodo, nrow = 1, labeller = labeller(metodo = rotulos)) +
+    tema_fronteiras
 }
 
 # Vírgula decimal nas tabelas (sprintf usa ponto)
@@ -147,16 +153,6 @@ res_custo <- ler("res_custo.rds")
 pima_tr <- MASS::Pima.tr |> rename(classe = type)
 pima_te <- MASS::Pima.te |> rename(classe = type)
 
-formata <- function(x, casas = 1L) {
-  formatC(x, format = "f", digits = casas, decimal.mark = ",")
-}
-acuracias <- sim |>
-  group_by(cenario, metodo) |>
-  summarise(acuracia = 100 * mean(acuracia), .groups = "drop")
-mesma_cov <- filter(acuracias, cenario == "Mesma covariância")
-elipses <- filter(acuracias, cenario == "Elipses (covariâncias diferentes)")
-maior_pima <- pima_res |> slice_max(acuracia_bal, n = 1, with_ties = FALSE)
-
 dir.create("slides_figs", showWarnings = FALSE)
 ggsave("slides_figs/custo_n.png", plot_custo(res_custo, n_teste = 2000L) + tamanho,
        width = 13, height = 4, dpi = 200)
@@ -168,44 +164,50 @@ ggsave("slides_figs/custo_n.png", plot_custo(res_custo, n_teste = 2000L) + taman
 
 <!-- **Ideia:** classificar com o Teorema de Bayes, modelando cada classe por uma **normal multivariada com média e covariância próprias**. -->
 
-- **Covariâncias por classe:** a QDA captura as correlações que o Naive Bayes gaussiano restringe a zero.
+- **Extensão** do Naive Bayes gaussiano.
 - **Fronteira em forma fechada** permite ver exatamente o que o método consegue representar.
-- **Dilema viés–variância:** a QDA estima mais parâmetros que a LDA, que usa uma covariância comum.
+- **Dilema viés–variância:** mais flexível que covariâncias iguais, porém com muito mais parâmetros.
 
 # Método
 
 ## Modelo
 
 $$
-P(Y=k\mid X=x) = \frac{\pi_k f_k(x)}{\sum_l \pi_l f_l(x)},
-\qquad \pi_k = P(Y=k).
+P(y=k \mid x) = \frac{f(x \mid y=k)P(y=k)}{f(x)} = \frac{f(x \mid y=k)P(y=k)}{\sum_l f(x \mid y=l)\,P(y=l)}
 $$
 
-Na QDA, $f_k$ é a densidade normal multivariada dos preditores na classe $k$.
+> A partir do teorema de Bayes, selecionamos um $k$ que maximiza a probabilidade a posteriori
+
+Para o QDA, $f(x\mid y=k)$ é a densidade de uma normal multivariada.
 
 $$
-f_k(x) = \frac{1}{(2\pi)^{p/2} |\Sigma_k|^{1/2}}
-\exp\left[-\frac12 (x-\mu_k)^\top \Sigma_k^{-1} (x-\mu_k)\right].
+f(x \mid y=k) = \frac{1}{(2\pi)^{p/2} |\Sigma_k|^{1/2}}\exp\left(-\frac{1}{2} (x-\mu_k)^T \Sigma_k^{-1} (x-\mu_k)\right)
 $$
 
-- Cada classe tem uma **média** $\mu_k$ e uma **covariância** $\Sigma_k$ próprias.
-- Com o mesmo custo para todos os erros, escolhemos a classe com maior probabilidade a posteriori.
+- Cada classe $k$ tem a **sua** média $\mu_k$ e a **sua** covariância $\Sigma_k$.
+- $\pi_k = P(y = k)$: probabilidade a priori da classe.
+- Classifica-se na classe de maior probabilidade a posteriori.
 
 ## Função discriminante quadrática
 
 $$
 \begin{aligned}
+\log P(y=k \mid x)
+&= \log f(x \mid y=k) + \log P(y=k) - \log f(x)\\
+&= \delta_k(x) + C(x),\\
 \delta_k(x)
-&= -\tfrac12\log|\Sigma_k|
-   -\tfrac12(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)+\log\pi_k,\\
-\hat y(x)&=\arg\max_k\delta_k(x).
+&= -\frac{1}{2}\log|\Sigma_k|
+   -\frac{1}{2}(x-\mu_k)^T\Sigma_k^{-1}(x-\mu_k)
+   + \log P(y=k),\\
+\hat y(x) &= \arg\max_k\,\delta_k(x).
 \end{aligned}
 $$
 
-- O termo quadrático é a distância de Mahalanobis **ao quadrado**.
-- A fronteira entre $k$ e $l$ é dada por $\delta_k(x)=\delta_l(x)$.
-- Com covariância comum, os termos quadráticos se cancelam na fronteira: **LDA**.
-- Com covariâncias diagonais na hipótese gaussiana: **Naive Bayes gaussiano**.
+- $C(x)$ reúne os termos que são iguais para todas as classes.
+- $(x-\mu_k)^T \Sigma_k^{-1} (x-\mu_k)$ é a distância de Mahalanobis ao quadrado.
+- Fronteira entre $k$ e $l$: $\delta_k(x)=\delta_l(x)$, uma **superfície quadrática** em $x$.
+- Se $\Sigma_k=\Sigma$ para todo $k$, o termo quadrático se cancela e se torna uma análise discriminante linear.
+- No modelo gaussiano, covariâncias diagonais implicam independência condicional e dão o classificador Naive Bayes gaussiano.
 
 ## Estimação e número de parâmetros
 
@@ -217,8 +219,8 @@ n_parametros(c(2, 7, 20, 50)) |>
                align = "cccc")
 ```
 
-- $n_k$ é o tamanho da classe e $p$ é o número de preditores.
-- Se $n_k \le p$ ou houver colinearidade na classe, $\hat\Sigma_k$ é singular.
+- Parâmetros com $K=2$ classes: QDA cresce com $p^2$; Naive Bayes, com $p$.
+- Com $n_k \le p$ ou colinearidade na classe, $\hat\Sigma_k$ é singular, tornando-se necessária a regularização.
 
 # Dados e métodos comparados
 
@@ -245,12 +247,12 @@ fig_gg(g, "cenarios", w = 13, ht = 3.6, h = 0.62)
 |:--|:--|:--|
 | **QDA** | quadrática | nenhum |
 | **LDA** | linear | nenhum |
-| **Naive Bayes** | quadrática, eixos alinhados | nenhum |
-| **k-NN** | local, irregular | $k$ (LOOCV, escala por divisão) |
-| **SVM radial** | não linear flexível | $\gamma$ e $C$ (5 partes) |
+| **Naive Bayes** | quadrática, eixos alinhados| nenhum |
+| **k-NN** | local, irregular | $k$ (*leave-one-out*, padronização por divisão) |
+| **SVM radial** | não linear flexível | $\gamma$ e $C$ (5 folds) |
 
 - **Métricas (teste):** acurácia, sensibilidade, especificidade e acurácia balanceada.
-- **Fronteiras nos gráficos:** quatro métodos. A LDA entra nas tabelas como referência linear.
+- **Custo:** tempo de ajuste e de predição.
 
 # Fronteiras de decisão
 
@@ -262,7 +264,7 @@ g <- fronteira_slide(malhas$elipses, dados[[1]])
 fig_gg(g, "fr_elipses", w = 13, ht = 3.9, h = 0.66)
 ```
 
-<small>As classes têm correlações de sinais opostos. A QDA modela essa diferença na fronteira, enquanto o Naive Bayes gaussiano usa covariâncias diagonais.</small>
+<!-- <small>Premissa exata da QDA: fronteira curva que acompanha a inclinação das elipses. O Naive Bayes assume covariância diagonal e não representa a correlação entre $x_1$ e $x_2$.</small> -->
 
 ## Círculos concêntricos
 
@@ -272,7 +274,7 @@ g <- fronteira_slide(malhas$circulos, dados[[2]])
 fig_gg(g, "fr_circulos", w = 13, ht = 3.9, h = 0.66)
 ```
 
-<small>A diferença de escala radial favorece fronteiras aproximadamente circulares. A simetria zera a covariância populacional entre as coordenadas, mas elas compartilham o mesmo raio.</small>
+<small>Mesma média e variâncias diferentes: em população, $\delta_A=\delta_B$ depende só de $\|x\|^2$, logo a fronteira da QDA é circular. As covariâncias são diagonais, mas as coordenadas compartilham o mesmo raio e são dependentes.</small>
 
 ## Espiral
 
@@ -284,7 +286,7 @@ g <- fronteira_slide(malhas$espiral, dados[[3]]) +
 fig_gg(g, "fr_espiral", w = 13, ht = 4.2, h = 0.70)
 ```
 
-<small>A rotação de 180° preserva a covariância populacional e inverte a média. QDA e Naive Bayes captam parte da separação. k-NN e SVM radial acompanham melhor os dois braços.</small>
+<small>As duas classes têm a mesma covariância populacional e médias opostas (uma é a outra rotacionada em 180°). QDA e Naive Bayes captam parte da separação. k-NN e SVM radial usam informação local.</small>
 
 ## Mesma covariância
 
@@ -294,7 +296,7 @@ g <- fronteira_slide(malhas$mesma_cov, dados[[4]])
 fig_gg(g, "fr_mesma_cov", w = 13, ht = 3.9, h = 0.66)
 ```
 
-<small>Com covariância comum, a LDA tem a restrição correta. Acurácia média em teste: QDA `r formata(mesma_cov$acuracia[mesma_cov$metodo == "QDA"])`%, LDA `r formata(mesma_cov$acuracia[mesma_cov$metodo == "LDA"])`% em 20 pares.</small>
+<small>Covariâncias iguais: a QDA estima parâmetros a mais que o necessário (o que pode aumentar a variância).</small>
 
 # Desempenho
 
@@ -331,7 +333,7 @@ sim |>
                align = c("l", rep("c", length(metodos_padrao))))
 ```
 
-<small>Média de 20 repetições, em %. Classe positiva: B.</small>
+<small>Média de 20 repetições, em % (sensibilidade / especificidade). Classe positiva: B.</small>
 <!-- Valores muito diferentes indicam viés para uma das classes -->
 
 # Base real: Pima Indians Diabetes
@@ -362,7 +364,7 @@ pima_res |>
                align = "lcccc")
 ```
 
-<small>Uma partição histórica, com sete preditores incluindo a glicemia. A análise é retrospectiva.</small>
+<small>Partição única treino/teste. A classificação é retrospectiva e inclui a glicemia entre os sete preditores.</small>
 <!-- : diferenças pequenas entre métodos não são conclusivas -->
 
 
@@ -376,7 +378,7 @@ g <- fronteira_slide(malhas$pima, pima_2d, equal = FALSE) +
 fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.7)
 ```
 
-<small>Modelos ajustados separadamente usando glicose e IMC. A tabela anterior usa sete preditores.</small>
+<small>Ajuste em apenas dois preditores: glicose e IMC.</small>
 <!-- (os modelos da tabela anterior usam os 7) -->
 
 
@@ -408,7 +410,7 @@ resumir_tempos(sim, por = "metodo") |>
 
 - Ajuste em forma fechada, rápido e sem hiperparâmetros.
 - Probabilidades a posteriori; modelo interpretável.
-- Regra de Bayes com normais e parâmetros conhecidos, sob custos de erro iguais.
+- Ótima com normais de covariâncias distintas, parâmetros conhecidos e custos de erro iguais.
 - Captura a **correlação entre preditores**.
 - Classifica mais de duas classes naturalmente.
 :::
@@ -418,7 +420,7 @@ resumir_tempos(sim, por = "metodo") |>
 - Muitos parâmetros ($\approx Kp^2/2$): alta variância se $n$ é pequeno ou $p$ é grande.
 - Sensível a não normalidade e a outliers.
 - Descreve cada classe pela média e pela covariância.
-- Superfícies quadráticas, como as cônicas no plano.
+- Fronteiras restritas a superfícies quadráticas (cônicas no plano).
 :::
 ::::
 
@@ -426,10 +428,42 @@ resumir_tempos(sim, por = "metodo") |>
 
 ## Principais conclusões
 
-1. **Elipses:** a QDA chegou a `r formata(elipses$acuracia[elipses$metodo == "QDA"])`% de acurácia. Modelar correlações dá à QDA mais flexibilidade que ao Naive Bayes gaussiano.
-2. **Quando falha:** multimodalidade, fronteiras como a espiral e outliers podem reduzir seu desempenho.
-3. **Custo:** a QDA teve menor tempo total que k-NN e SVM radial no protocolo simulado, com a busca incluída.
-4. **Pima:** `r maior_pima$metodo` obteve a maior acurácia balanceada (`r formata(100 * maior_pima$acuracia_bal)`%) na partição avaliada.
+1. **Modelo:** a QDA permite uma covariância por classe e gera fronteiras quadráticas, com ajuste em forma fechada.
+2. **Quando funciona:** classes aproximadamente normais, covariâncias distintas.
+3. **Quando falha:** pode ter desempenho ruim com classes multimodais, fronteiras complexas como a espiral ou outliers que distorcem médias e covariâncias.
+4. **Comparações:** mais flexível que o Naive Bayes por modelar correlações. Nos simulados, teve menor custo total de ajuste e predição que k-NN e SVM radial.
+
+<!-- > com $n$ pequeno ou $p$ grande, considerar versões regularizadas (RDA) ou métodos não paramétricos. -->
+
+<!-- # Apêndice {.appendix} -->
+
+<!-- ## A1. Implementação do zero e verificação -->
+
+<!-- - `qda_manual()` (em `funcoes.R`): estima $\hat\pi_k$, $\hat\mu_k$, $\hat\Sigma_k$ e calcula $\delta_k(x)$ pela fórmula. -->
+<!-- - rodar_experimentos.R confere a concordância com MASS::qda() em novas amostras. -->
+<!-- - Nas comparações usamos `MASS::qda()`, `nb_manual()` (Naive Bayes gaussiano, em `funcoes.R`), `class::knn()` e `e1071::svm()`. -->
+
+<!-- ## A2. Hiperparâmetros e protocolo -->
+
+<!-- | Método | Escolha do hiperparâmetro (somente no treino) | -->
+<!-- |:--|:--| -->
+<!-- | k-NN | $k \in \{3,5,7,11,15,21\}$ por *leave-one-out*; preditores padronizados | -->
+<!-- | SVM radial | $\gamma \in 2^{\{-2,\dots,3\}}/p$ e $C \in \{1,10,100\}$; validação cruzada com 5 folds | -->
+<!-- | QDA, Naive Bayes | nenhum | -->
+
+<!-- - Simulados: 20 repetições; treino com 300 e teste independente balanceado com 3000 observações. -->
+<!-- - Pima: partição original (`Pima.tr` treina; `Pima.te` testa). -->
+
+<!-- ## A3. Complexidade (ordem de grandeza) -->
+
+<!-- | Método | Ajuste | Predição por observação | -->
+<!-- |:--|:--|:--| -->
+<!-- | **QDA** | $O(np^2+Kp^3)$ | $O(Kp^2)$ | -->
+<!-- | **Naive Bayes** | $O(np)$ | $O(Kp)$ | -->
+<!-- | **k-NN** | trivial (aqui, escolha de $k$: $O(n^2p)$) | $O(np)$ | -->
+<!-- | **SVM radial** | entre $O(n^2)$ e $O(n^3)$, vezes grade e folds | $O(n_{sv}\,p)$ | -->
+
+<!-- <small>$n$: observações de treino; $p$: preditores; $K$: classes; $n_{sv}$: vetores de suporte.</small> -->
 
 ## Referências
 
