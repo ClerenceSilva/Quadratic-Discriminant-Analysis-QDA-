@@ -1,13 +1,17 @@
-\documentclass[10pt,aspectratio=169]{beamer}
+\ifdefined\PrismEmbutido\else
+  \documentclass[10pt,aspectratio=169]{beamer}
+\fi
 
 % -----------------------------------------------------------------------------
 % Hologram -- a self-contained Beamer theme and demonstration deck
 % Compile with: latexmk -pdf -interaction=nonstopmode main.tex
 % -----------------------------------------------------------------------------
 
+\ifdefined\PrismEmbutido\else
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\fi
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tikz}
@@ -25,6 +29,8 @@
 \definecolor{HoloViolet}{HTML}{8B5CFF}
 \definecolor{HoloLime}{HTML}{9EFFA8}
 \definecolor{HoloAmber}{HTML}{FFD166}
+
+\providecommand{\PrismRodape}{PRISM / SPATIAL COLLABORATION}
 
 % --- Beamer foundation -------------------------------------------------------
 \usetheme{default}
@@ -97,7 +103,7 @@
   \hbox{%
     \begin{beamercolorbox}[wd=.78\paperwidth,ht=4.2mm,dp=1.4mm,leftskip=8mm]{author in head/foot}
       \usebeamerfont{footline}\color{HoloMuted}%
-      PRISM / SPATIAL COLLABORATION
+      \PrismRodape
     \end{beamercolorbox}%
     \begin{beamercolorbox}[wd=.22\paperwidth,ht=4.2mm,dp=1.4mm,rightskip=8mm plus 1fil]{date in head/foot}
       \usebeamerfont{footline}\color{HoloCyan}%
@@ -154,6 +160,9 @@
     \end{tikzpicture}
   \end{frame}%
 }
+
+% O modo embutido carrega o tema e os componentes, sem os slides de exemplo.
+\ifdefined\PrismEmbutido\expandafter\endinput\fi
 
 % --- Metadata ----------------------------------------------------------------
 \title{PRISM}

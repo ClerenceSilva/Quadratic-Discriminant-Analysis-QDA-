@@ -1,540 +1,367 @@
 ---
 title: "Análise Discriminante Quadrática"
-subtitle: "Quando vale estimar uma covariância por classe?"
+subtitle: "O efeito das covariâncias e do tamanho do treino"
 author: "Vinicius de Lima Santana, João Victor Pietchaki Gonçalves e Leonardo Eizo Sakai"
-institute: "APRENDIZADO SUPERVISIONADO · UFPR"
+institute: "Aprendizado Supervisionado · UFPR"
 lang: pt-BR
-
 format:
   beamer:
     pdf-engine: xelatex
     latex-auto-install: false
     fig-format: png
     aspectratio: 169
-    fontsize: 10pt            # tamanho-base do tema Prism
-    theme: "default"
-    fonttheme: "professionalfonts"
-    classoption: "xcolor=table"   # permite linhas zebradas nas tabelas
+    fontsize: 10pt
     slide-level: 2
-    keep-tex: false
-    incremental: false
     toc: false
-    section-titles: false     # sem slide de abertura a cada seção (use \SlideSecao se quiser)
+    section-titles: false
     header-includes: |
-
-      % ============================================================
-      % PALETA PRISM (tema escuro "holograma") — altere SOMENTE estes
-      % códigos para recolorir toda a apresentação.
-      % (as mesmas cores devem ser repetidas nas constantes HOLO_* do R)
-      % ============================================================
-      \definecolor{HoloInk}{HTML}{EAFBFF}       % texto principal
-      \definecolor{HoloMuted}{HTML}{8BA8B7}     % texto secundário, rodapé, legendas
-      \definecolor{HoloNight}{HTML}{061019}     % fundo
-      \definecolor{HoloDeep}{HTML}{091B2A}      % fundo profundo (linhas zebradas)
-      \definecolor{HoloPanel}{HTML}{102B3D}     % painéis e caixas
-      \definecolor{HoloCyan}{HTML}{27E7F2}      % destaque principal (estrutura, marcadores)
-      \definecolor{HoloBlue}{HTML}{2C8CFF}      % destaque azul
-      \definecolor{HoloMagenta}{HTML}{FF4FD8}   % alerta / contraste
-      \definecolor{HoloViolet}{HTML}{8B5CFF}    % apoio
-      \definecolor{HoloLime}{HTML}{9EFFA8}      % resultado positivo / concluído
-      \definecolor{HoloAmber}{HTML}{FFD166}     % atenção / pendência
-
-      % Apelidos semânticos (compatibilidade com o template anterior)
-      \colorlet{Accent}{HoloCyan}
-      \colorlet{Secondary}{HoloBlue}
-      \colorlet{Success}{HoloLime}
-      \colorlet{Warning}{HoloMagenta}
-
-      % ============================================================
-      % PACOTES
-      % ============================================================
-      \usepackage{tikz}
-      \usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric,backgrounds}
-      \usepackage[skins,breakable]{tcolorbox}
-      \usepackage{booktabs}
-      \usepackage{array}
-      \usepackage{colortbl}
-      \usepackage{amsmath,amssymb}
-      \usepackage{fontawesome5}
-      \usepackage{ragged2e}
-      \usepackage{etoolbox}
-
-      % ============================================================
-      % TEXTOS EDITÁVEIS DO RODAPÉ (saem em maiúsculas: ESQ / MEIO)
-      % ============================================================
-      \newcommand{\RodapeEsq}{Aprendizado Supervisionado}
-      \newcommand{\RodapeMeio}{QDA}
-
-      % ============================================================
-      % CONFIGURAÇÃO GERAL DO BEAMER
-      % ============================================================
-      \setkeys{Gin}{width=\textwidth,height=0.72\textheight,keepaspectratio}
-      \setbeamersize{text margin left=8mm,text margin right=8mm}
-      \setbeamertemplate{navigation symbols}{}
-      \setbeamertemplate{items}[circle]
-
-      \setbeamercolor{normal text}{fg=HoloInk,bg=HoloNight}
-      \setbeamercolor{structure}{fg=HoloCyan}
-      \setbeamercolor{alerted text}{fg=HoloMagenta}
-      \setbeamercolor{example text}{fg=HoloLime}
-      \setbeamercolor{frametitle}{fg=HoloInk,bg=}
-      \setbeamercolor{title}{fg=HoloInk}
-      \setbeamercolor{subtitle}{fg=HoloCyan}
-      \setbeamercolor{author}{fg=HoloInk}
-      \setbeamercolor{institute}{fg=HoloMuted}
-      \setbeamercolor{date}{fg=HoloMuted}
-      \setbeamercolor{itemize item}{fg=HoloCyan}
-      \setbeamercolor{itemize subitem}{fg=HoloMagenta}
-      \setbeamercolor{enumerate item}{fg=HoloCyan}
-      \setbeamercolor{enumerate subitem}{fg=HoloMagenta}
-      \setbeamercolor{item projected}{fg=HoloNight,bg=HoloCyan}   % número legível nas listas numeradas
-
-      \setbeamerfont{title}{size=\fontsize{30}{34},series=\bfseries}
-      \setbeamerfont{subtitle}{size=\fontsize{14}{17},series=\mdseries}
-      \setbeamerfont{author}{size=\normalsize,series=\bfseries}
-      \setbeamerfont{institute}{size=\small}
-      \setbeamerfont{frametitle}{size=\fontsize{18}{21},series=\bfseries}
-      \setbeamerfont{framesubtitle}{size=\small,series=\mdseries}
-      \setbeamerfont{footline}{size=\scriptsize}
-
-      % Links legíveis sobre fundo escuro
-      \AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=HoloCyan,urlcolor=HoloCyan,citecolor=HoloCyan,filecolor=HoloCyan}}
-
-      % ============================================================
-      % FUNDO: grade de projeção sutil + moldura ciano
-      % ============================================================
-      \setbeamertemplate{background}{%
-        \begin{tikzpicture}[remember picture,overlay]
-          \fill[HoloNight] (current page.south west) rectangle (current page.north east);
-          \draw[HoloCyan!8,line width=.25pt,step=7mm]
-            (current page.south west) grid (current page.north east);
-          \shade[left color=HoloBlue!8!HoloNight,right color=HoloMagenta!6!HoloNight]
-            (current page.south west) rectangle (current page.north east);
-          \draw[HoloCyan!36,line width=.4pt]
-            ([xshift=4mm,yshift=4mm]current page.south west)
-            rectangle
-            ([xshift=-4mm,yshift=-4mm]current page.north east);
-        \end{tikzpicture}%
-      }
-
-      % ============================================================
-      % TÍTULO DO SLIDE com filete ciano/magenta
-      % (subtítulo opcional, à direita do título: \framesubtitle{...})
-      % ============================================================
-      \makeatletter
-      \setbeamertemplate{frametitle}{%
-        \vspace*{5.5mm}%
-        \nointerlineskip
-        \begin{beamercolorbox}[wd=\paperwidth,leftskip=8mm,rightskip=8mm]{frametitle}
-          \vspace*{2.8mm}%
-          \usebeamerfont{frametitle}\strut\insertframetitle
-          \protected@edef\subtituloSlideTmp{\insertframesubtitle}%
-          \ifx\subtituloSlideTmp\@empty\else
-            \hfill{\usebeamerfont{framesubtitle}\color{HoloCyan}\insertframesubtitle}%
-          \fi
-          \par\nointerlineskip\vspace*{2.6mm}%
-          \leavevmode{\color{HoloCyan}\rule{47mm}{.8pt}}{\color{HoloMagenta}\rule{16mm}{.8pt}}\par
-          \vspace*{1.2mm}%
-        \end{beamercolorbox}
-      }
-      \makeatother
-
-      % ============================================================
-      % RODAPÉ (não aparece na capa nem em slides {.plain})
-      % ============================================================
-      \setbeamertemplate{footline}{%
-        \ifnum\value{framenumber}>1
-          \leavevmode
-          \hbox{%
-            \begin{beamercolorbox}[wd=.78\paperwidth,ht=4.2mm,dp=1.4mm,leftskip=8mm]{author in head/foot}
-              \usebeamerfont{footline}\color{HoloMuted}%
-              \MakeUppercase{\RodapeEsq}\,/\,\MakeUppercase{\RodapeMeio}
-            \end{beamercolorbox}%
-            \begin{beamercolorbox}[wd=.22\paperwidth,ht=4.2mm,dp=1.4mm,rightskip=8mm plus 1fil]{date in head/foot}
-              \usebeamerfont{footline}\color{HoloCyan}%
-              \insertframenumber\enspace/\enspace\inserttotalframenumber
-            \end{beamercolorbox}%
-          }%
-        \fi
-      }
-
-      % ============================================================
-      % CAIXAS
-      %   ::: block         -> título ciano
-      %   ::: alertblock    -> título magenta
-      %   ::: exampleblock  -> título lima
-      %   > citação         -> askbox (painel com filete magenta à esquerda)
-      % ============================================================
-      \setbeamertemplate{blocks}[rounded][shadow=false]
-      \setbeamercolor{block title}{fg=HoloNight,bg=HoloCyan}
-      \setbeamercolor{block body}{fg=HoloInk,bg=HoloPanel!88!HoloNight}
-      \setbeamercolor{block title alerted}{fg=HoloNight,bg=HoloMagenta}
-      \setbeamercolor{block body alerted}{fg=HoloInk,bg=HoloPanel!88!HoloNight}
-      \setbeamercolor{block title example}{fg=HoloNight,bg=HoloLime}
-      \setbeamercolor{block body example}{fg=HoloInk,bg=HoloPanel!88!HoloNight}
-      \setbeamerfont{block title}{size=\normalsize,series=\bfseries}
-
-      \tcbset{
-        askbox/.style={
-          enhanced, colback=HoloPanel!88!HoloNight, colframe=HoloCyan!85,
-          boxrule=.6pt, arc=2mm, coltext=HoloInk,
-          left=10pt, right=10pt, top=6pt, bottom=6pt,
-          borderline west={2.4pt}{0pt}{HoloMagenta}
-        }
-      }
-      \renewenvironment{quote}{\begin{tcolorbox}[askbox]}{\end{tcolorbox}}
-
-      % ============================================================
-      % COMPONENTES PARA USAR NOS SLIDES (LaTeX bruto)
-      %   \progressbar{percentual}{cor}   ex.: \progressbar{78}{HoloCyan}
-      %   \statuschip{rótulo}{cor}        ex.: \statuschip{Concluído}{HoloLime}
-      %   \holoeyebrow{Texto}             sobretítulo ciano em maiúsculas
-      %   \holometric{cor}{valor}{rótulo} cartão de métrica/indicador
-      % cores úteis: HoloCyan, HoloBlue, HoloMagenta, HoloViolet, HoloLime, HoloAmber
-      % (apelidos Success, Secondary, Accent e Warning também funcionam)
-      % ============================================================
-      \newcommand{\progressbar}[2]{%
-        \begin{tikzpicture}[baseline=-0.5ex]
-          \fill[HoloPanel, rounded corners=1.5pt] (0,0) rectangle (2.6,0.34);
-          \fill[#2!85, rounded corners=1.5pt] (0,0) rectangle ({2.6*#1/100},0.34);
-          \draw[#2, line width=0.4pt, rounded corners=1.5pt] (0,0) rectangle (2.6,0.34);
-          \node[anchor=west, font=\scriptsize\bfseries, text=HoloInk] at (2.75,0.17) {#1\%};
-        \end{tikzpicture}%
-      }
-      \newcommand{\statuschip}[2]{%
-        \tikz[baseline=-0.5ex]{\node[fill=#2, text=HoloNight, font=\scriptsize\bfseries,
-          rounded corners=2pt, inner sep=3pt] {#1};}%
-      }
-      \newcommand{\holoeyebrow}[1]{%
-        {\color{HoloCyan}\bfseries\scriptsize\MakeUppercase{#1}}\par\vspace{1mm}%
-      }
-      \newcommand{\holometric}[3]{%
-        \begin{tikzpicture}
-          \node[
-            draw=#1!85,
-            fill=HoloPanel!80!HoloNight,
-            rounded corners=2mm,
-            minimum width=.94\linewidth,
-            minimum height=15mm,
-            inner sep=3mm,
-            align=left
-          ] (box) {\makebox[.82\linewidth][l]{%
-            {\color{#1}\fontsize{22}{24}\selectfont\bfseries #2}\hfill
-            {\color{HoloMuted}\small #3}}};
-          \draw[#1,line width=1.1pt]
-            ([xshift=2mm]box.south west) -- ([xshift=18mm]box.south west);
-        \end{tikzpicture}%
-      }
-
-      % ============================================================
-      % CAPA (usa title, subtitle, author, institute e date do YAML)
-      % ============================================================
-      \makeatletter
-      \def\beamer@andtitle{\\[1pt]}   % vários autores: um por linha
-      \makeatother
+      \def\PrismEmbutido{}
+      \newcommand{\PrismRodape}{APRENDIZADO SUPERVISIONADO / QDA}
+      \input{main.tex}
       \setbeamertemplate{title page}{%
         \begin{tikzpicture}[remember picture,overlay]
-          \coordinate (c) at ([xshift=-30mm,yshift=5mm]current page.east);
-          \foreach \r/\op in {2.45/15,1.95/22,1.45/30}{
-            \draw[HoloCyan!\op,line width=.55pt] (c) ellipse ({\r} and {0.30*\r});
-            \draw[HoloMagenta!\op,line width=.45pt] (c) ellipse ({0.30*\r} and {\r});
+          \coordinate (c) at ([xshift=-34mm,yshift=3mm]current page.east);
+          \foreach \r/\op in {2.45/35,1.95/48,1.45/62}{
+            \draw[HoloCyan!\op!HoloNight,line width=.8pt,rotate around={32:(c)}]
+              (c) ellipse ({\r} and {.32*\r});
+            \draw[HoloMagenta!\op!HoloNight,line width=.8pt,rotate around={-32:(c)}]
+              (c) ellipse ({\r} and {.32*\r});
           }
-          \fill[HoloCyan!45] (c) circle (1.2pt);
-
-          \node[anchor=west,align=left,text width=9.2cm]
-            at ([xshift=13mm,yshift=5mm]current page.west) {%
-            {\hyphenpenalty=10000\exhyphenpenalty=10000
-             \usebeamerfont{title}\color{HoloInk}\inserttitle\par}
-            \vspace{2mm}
-            {\usebeamerfont{subtitle}\color{HoloCyan}\insertsubtitle\par}
-          };
-
-          \node[anchor=north west,text=HoloCyan,font=\bfseries\scriptsize,align=left,
-                text width=13cm]
-            at ([xshift=8mm,yshift=-7mm]current page.north west) {\insertinstitute};
-
-          \node[anchor=south west,align=left,text width=9cm,text=HoloInk,font=\bfseries]
-            at ([xshift=13mm,yshift=9mm]current page.south west) {Vinicius de Lima Santana\\João Victor Pietchaki Gonçalves\\Leonardo Eizo Sakai};
-
-          \node[anchor=south east,text=HoloMuted,font=\scriptsize,align=right]
-            at ([xshift=-13mm,yshift=9mm]current page.south east) {\insertdate};
+          \fill[HoloInk] (c) circle (1.2pt);
+          \node[anchor=north west,text=HoloCyan,font=\bfseries\scriptsize]
+            at ([xshift=8mm,yshift=-7mm]current page.north west) {APRENDIZADO SUPERVISIONADO / UFPR};
+          \node[anchor=west,align=left,text width=8.8cm]
+            at ([xshift=12mm,yshift=6mm]current page.west) {%
+              {\hyphenpenalty=10000\exhyphenpenalty=10000\usebeamerfont{title}\color{HoloInk}\inserttitle\par}
+              \vspace{2mm}{\usebeamerfont{subtitle}\color{HoloCyan}\insertsubtitle\par}};
+          \node[anchor=south west,align=left,text=HoloInk,font=\bfseries]
+            at ([xshift=12mm,yshift=9mm]current page.south west)
+              {Vinicius de Lima Santana\\João Victor Pietchaki Gonçalves\\Leonardo Eizo Sakai};
         \end{tikzpicture}%
       }
-
-      % ============================================================
-      % SLIDE DE SEÇÃO EM TELA CHEIA (opcional)
-      % Uso:  ## {.plain}  seguido de um bloco ```{=latex}
-      %   \SlideSecao{01 / ROTULO}{Título da seção\\em duas linhas}
-      % ============================================================
-      \newcommand{\SlideSecao}[2]{%
-        \begin{tikzpicture}[remember picture,overlay]
-          \coordinate (c) at (current page.center);
-          \draw[HoloCyan!30,line width=.5pt] ($(c)+(-5.5,-.65)$) -- ($(c)+(5.5,-.65)$);
-          \draw[HoloMagenta,line width=1.2pt] ($(c)+(-1.0,-.65)$) -- ($(c)+(1.0,-.65)$);
-          \node[text=HoloCyan,font=\bfseries\scriptsize] at ($(c)+(0,1.35)$) {#1};
-          \node[text=HoloInk,font=\bfseries\fontsize{22}{26}\selectfont,
-            align=center,text width=13.2cm] at ($(c)+(0,.35)$) {#2};
-          \node[draw=HoloCyan!70,fill=HoloCyan!12,diamond,minimum size=7mm]
-            at ($(c)+(0,-1.45)$) {};
-          \draw[HoloMagenta!70] ($(c)+(-.42,-1.45)$) -- ($(c)+(.42,-1.45)$);
-        \end{tikzpicture}%
+      \tikzset{
+        qdaetapa/.style={draw=HoloCyan,fill=HoloPanel,rounded corners=2mm,
+          minimum height=13mm,align=center,font=\small,text=HoloInk,line width=.65pt},
+        qdafluxo/.style={-{Latex[length=2.3mm]},draw=HoloMuted,line width=.85pt}
       }
-
-      % ============================================================
-      % SLIDE FINAL EM TELA CHEIA
-      % Uso (último slide):  ## {.plain}  seguido de um bloco ```{=latex}
-      %   \SlideFinal{título}{sobretítulo}{contato (várias linhas com \\)}{rodapé}
-      % ============================================================
-      \newcommand{\SlideFinal}[4]{%
-        \begin{tikzpicture}[remember picture,overlay]
-          \coordinate (c) at (current page.center);
-          \node[text=HoloCyan,font=\bfseries\scriptsize] at ($(c)+(0,1.4)$) {\MakeUppercase{#2}};
-          \node[text=HoloInk,font=\bfseries\fontsize{32}{36}\selectfont] at ($(c)+(0,.45)$) {#1};
-          \node[anchor=north,text=HoloMuted,font=\small,align=center,text width=11cm]
-            at ($(c)+(0,-.25)$) {#3};
-          \draw[HoloCyan!45,line width=.6pt] ($(c)+(-5.3,-2.2)$) -- ($(c)+(5.3,-2.2)$);
-          \draw[HoloMagenta,line width=1.2pt] ($(c)+(-1.2,-2.2)$) -- ($(c)+(1.2,-2.2)$);
-          \node[draw=HoloCyan!75,fill=HoloCyan!12,diamond,minimum size=9mm]
-            at ($(c)+(0,-2.2)$) {};
-          \node[anchor=south,text=HoloMuted,font=\tiny] at ($(current page.south)+(0,0.5)$) {#4};
-        \end{tikzpicture}%
-      }
-
-      % Tabelas: centralizadas, fonte menor e linhas zebradas escuras
-      \AtBeginEnvironment{table}{\centering}
-      \AtBeginEnvironment{longtable}{\footnotesize\rowcolors{2}{HoloPanel!80!HoloNight}{HoloDeep}}
-
 execute:
   echo: false
   warning: false
   message: false
-  fig-width: 7
-  fig-height: 4.2
-  fig-align: center
-
-engine: knitr
 ---
+
 ```{r}
 #| include: false
-
-# ============================================================
-# BIBLIOTECAS
-# Coloque aqui somente os pacotes usados neste trabalho.
-# ============================================================
 library(ggplot2)
 
-# Exemplos — descomente quando necessário:
-# library(tidymodels)
-# library(gt)
-
-
-# ============================================================
-# PALETA DOS GRÁFICOS (Prism)
-# Deve ser a mesma paleta definida no cabeçalho LaTeX.
-# Série discreta: scale_color_manual(values = SERIES) /
-#                 scale_fill_manual(values = SERIES)
-# ============================================================
-HOLO_INK <- "#EAFBFF"; HOLO_MUTED <- "#8BA8B7"; HOLO_NIGHT <- "#061019"
-HOLO_DEEP <- "#091B2A"; HOLO_PANEL <- "#102B3D"
-HOLO_CYAN <- "#27E7F2"; HOLO_BLUE <- "#2C8CFF"; HOLO_MAGENTA <- "#FF4FD8"
-HOLO_VIOLET <- "#8B5CFF"; HOLO_LIME <- "#9EFFA8"; HOLO_AMBER <- "#FFD166"
-
-SERIES <- c(HOLO_CYAN, HOLO_MAGENTA, HOLO_LIME, HOLO_AMBER, HOLO_VIOLET, HOLO_BLUE)
-
-
-# ============================================================
-# PASTAS DAS FIGURAS E TABELAS
-# Ajuste conforme a estrutura do projeto (aqui: renderizar a
-# partir de slides/, com figuras em ../output/figuras).
-# ============================================================
-FIG <- file.path("..", "resultados", "figuras")
-TAB <- file.path("..", "resultados", "tabelas")
-
-
-# ============================================================
-# FUNÇÕES PARA FIGURAS
-# Inclui a figura como LaTeX bruto: centralizada e limitada em
-# largura e altura (h = fração de \textheight).
-# (o pandoc/Quarto ignora Gin e out-width em beamer, por isso
-# as figuras saíam cortadas/descentradas)
-# Uso no slide: chunk com `#| results: asis`.
-# ATENÇÃO: o fundo dos slides é escuro. Figuras prontas (fig())
-# devem ter fundo transparente ou escuro e texto claro; PNGs com
-# fundo branco aparecem como um retângulo branco no slide.
-# ============================================================
-incl <- function(p, h = 0.66) {
-  cat("\n```{=latex}\n{\\centering\\includegraphics[width=\\linewidth,height=",
-      h, "\\textheight,keepaspectratio]{", p, "}\\par}\n```\n", sep = "")
+tab <- function(arquivo) {
+  read.csv(file.path("..", "resultados", "tabelas", arquivo),
+           fileEncoding = "UTF-8", check.names = FALSE)
 }
-
-# Figura pronta (arquivo PNG em FIG)
-fig <- function(arq, h = 0.66) {
-  p <- file.path(FIG, arq)
-  if (!file.exists(p)) { stop("Gere a análise primeiro. Figura ausente: ", p) }
-  incl(p, h)
-}
-
-# Salva um ggplot em PNG (proporção larga, fundo transparente) e inclui do mesmo jeito
-fig_gg <- function(g, nome, w = 8, ht = 3.5, h = 0.66) {
-  dir.create("slides_figs", showWarnings = FALSE)
-  f <- file.path("slides_figs", paste0(nome, ".png"))
-  ggsave(f, g, width = w, height = ht, dpi = 200, bg = "transparent")
-  incl(f, h)
-}
-
-# Tema padrão dos gráficos (escuro, fundo transparente, texto claro)
-tema <- theme_minimal(base_size = 12) +
+pct <- function(x) formatC(100 * x, digits = 1, format = "f", decimal.mark = ",")
+pp <- function(x) formatC(x, digits = 1, format = "f", decimal.mark = ",")
+cor_modelo <- c("LDA" = "#27E7F2", "QDA" = "#FF4FD8", "Naive Bayes" = "#FFD166",
+                "KNN" = "#9EFFA8", "SVM radial" = "#B8A0FF")
+forma_modelo <- setNames(c(16, 17, 15, 18, 8), names(cor_modelo))
+tema <- theme_minimal(base_size = 13) +
   theme(
-    text             = element_text(color = HOLO_INK),
-    axis.text        = element_text(color = HOLO_MUTED),
-    axis.title       = element_text(color = HOLO_INK),
-    plot.title       = element_text(color = HOLO_INK, face = "bold"),
-    plot.subtitle    = element_text(color = HOLO_MUTED),
-    plot.caption     = element_text(color = HOLO_MUTED),
-    panel.grid.major = element_line(color = scales::alpha(HOLO_MUTED, 0.25), linewidth = 0.3),
+    text = element_text(colour = "#EAFBFF"),
+    axis.text = element_text(colour = "#B9D2DD"),
+    axis.title = element_text(colour = "#EAFBFF"),
+    panel.grid.major = element_line(colour = "#294452", linewidth = .35),
     panel.grid.minor = element_blank(),
-    plot.background  = element_rect(fill = NA, color = NA),
-    panel.background = element_rect(fill = NA, color = NA),
-    strip.background = element_rect(fill = HOLO_PANEL, color = NA),
-    strip.text       = element_text(color = HOLO_INK, face = "bold"),
-    legend.background = element_rect(fill = NA, color = NA),
-    legend.key       = element_rect(fill = NA, color = NA),
-    legend.text      = element_text(color = HOLO_INK),
-    legend.title     = element_text(color = HOLO_INK)
+    plot.background = element_rect(fill = "#0A1826", colour = NA),
+    panel.background = element_rect(fill = "#0A1826", colour = NA),
+    strip.background = element_rect(fill = "#142B40", colour = NA),
+    strip.text = element_text(colour = "#EAFBFF", face = "bold"),
+    legend.position = "bottom",
+    legend.text = element_text(colour = "#EAFBFF"),
+    legend.title = element_blank(),
+    plot.margin = margin(9, 12, 5, 9)
   )
+fig <- function(arquivo, altura = .62, largura = .94) {
+  caminho <- normalizePath(arquivo, winslash = "/", mustWork = TRUE)
+  cat(sprintf("\\begin{center}\\includegraphics[width=%.2f\\textwidth,height=%.2f\\textheight,keepaspectratio]{\\detokenize{%s}}\\end{center}\n",
+              largura, altura, caminho))
+}
+grafico <- function(gg, nome, w = 10.7, h = 4.25, altura = .62) {
+  pasta <- file.path("slides_qda_files", "graficos")
+  dir.create(pasta, recursive = TRUE, showWarnings = FALSE)
+  caminho <- file.path(pasta, paste0(nome, ".pdf"))
+  ggsave(caminho, plot = gg, device = grDevices::cairo_pdf, width = w, height = h,
+         bg = "#0A1826")
+  fig(caminho, altura)
+}
+formatar_modelos <- function(x) factor(x, levels = rev(names(cor_modelo)))
+cores <- scale_colour_manual(values = cor_modelo, breaks = names(cor_modelo))
+formas <- scale_shape_manual(values = forma_modelo, breaks = names(forma_modelo))
+
+sim <- tab("simulacoes_2d.csv")
+sim$cenario <- factor(sim$cenario, levels = c("Elipses", "Espirais", "Círculos", "Covariância igual"))
+sim$modelo <- formatar_modelos(sim$modelo)
+
+tamanho <- tab("tamanho.csv")
+tamanho$modelo <- formatar_modelos(tamanho$modelo)
+regimes <- c(Iguais = "Covariâncias iguais", Diferentes = "Covariâncias diferentes")
+tamanho$regime <- factor(regimes[tamanho$regime], levels = regimes)
+contraste <- tab("tamanho_contraste.csv")
+contraste$regime <- factor(regimes[contraste$regime], levels = regimes)
+contraste$treino <- factor(contraste$n)
+
+pima <- tab("pima_metricas.csv")
+pima$modelo <- formatar_modelos(pima$modelo)
+metricas_pima <- stack(pima[c("balanceada", "sensibilidade", "especificidade")])
+metricas_pima$modelo <- rep(pima$modelo, 3L)
+levels(metricas_pima$ind) <- c("Acurácia balanceada", "Sensibilidade", "Especificidade")
+resumo_pima <- tab("pima_contraste.csv")
+
+cm <- tab("pima_confusao.csv")
+erros <- subset(cm, modelo %in% c("LDA", "QDA") & real != predita)
+erros$tipo <- factor(erros$real, levels = c("Yes", "No"),
+                     labels = c("Falsos negativos · 109 positivos", "Falsos positivos · 223 negativos"))
+erros$modelo <- factor(erros$modelo, levels = c("QDA", "LDA"))
 ```
 
 ## Por que estudar a QDA?
 
-Escolhemos a QDA para investigar quando as diferenças na dispersão das classes justificam uma fronteira mais flexível.
-
-A divisão do trabalho contemplou três partes complementares do estudo: explicar o método, testar as fronteiras simuladas e analisar a aplicação à base Pima.
+```{=latex}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.52\textwidth}
+\holoeyebrow{Pergunta do seminário}
+{\fontsize{20}{24}\selectfont\bfseries Como covariâncias e tamanho do treino afetam a comparação entre QDA e LDA nas simulações?\par}
+\vspace{4mm}
+{\color{HoloMuted}\small Trio autorizado pelo professor, com o trabalho dividido nas três frentes ao lado.}
+\end{column}
+\begin{column}{.44\textwidth}
+\holometric{HoloCyan}{QDA}{Regra de classificação}\par\vspace{1mm}
+\holometric{HoloMagenta}{2D}{Fronteiras simuladas}\par\vspace{1mm}
+\holometric{HoloLime}{Pima}{Aplicação e erros}
+\end{column}
+\end{columns}
+```
 
 ## Como a QDA atribui uma classe?
 
-Suponha $X\mid Y=k\sim\mathcal{N}_p(\mu_k,\Sigma_k)$. A regra escolhe a classe com o maior escore.
-
-$$
+```{=latex}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[qdaetapa,text width=28mm] (obs) {\textbf{Observação}\\vetor \(x\)};
+\node[qdaetapa,draw=HoloMagenta,text width=41mm,right=of obs] (s) {\textbf{Um escore por classe}\\\(X\mid Y=k \sim \mathcal N_p(\mu_k,\Sigma_k)\)};
+\node[qdaetapa,draw=HoloLime,text width=28mm,right=of s] (cl) {\textbf{Classe prevista}\\maior escore};
+\draw[qdafluxo] (obs) -- (s);
+\draw[qdafluxo] (s) -- (cl);
+\end{tikzpicture}
+\end{center}
+\[
 \delta_k(x)=
-\underbrace{\log\pi_k}_{\text{priori}}
--\tfrac12\underbrace{\log|\Sigma_k|}_{\text{volume da classe}}
--\tfrac12\underbrace{(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)}_{\text{distância de Mahalanobis ao quadrado}}.
-$$
-
-- $\mu_k$ é o vetor de médias e $\Sigma_k$ é a matriz de covariância.
-- Os parâmetros e as frequências $\pi_k$ são estimados no treino.
-
-## A flexibilidade da QDA tem um custo
-
-| | LDA | QDA |
-|:---|:---|:---|
-| Covariância | Compartilhada entre classes | Uma por classe |
-| Fronteira | Linear | Pode ser quadrática |
-
-Com **7 preditores e 2 classes**, são **28 parâmetros de covariância** para a LDA e **56** para a QDA.
-
-A QDA exige covariâncias invertíveis. Com $p$ preditores, são necessárias mais de $p$ observações por classe e ausência de colinearidade exata.
-
-## Elipses e espirais pedem fronteiras diferentes
-
-```{r}
-#| results: asis
-fig("fronteiras_video.png", 0.69)
+  {\color{HoloCyan}\underbrace{\log\pi_k}_{\text{priori}}}
+  -\tfrac12 {\color{HoloMagenta}\underbrace{\log|\Sigma_k|}_{\text{dispersão}}}
+  -\tfrac12 {\color{HoloLime}\underbrace{(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)}_{\text{distância de Mahalanobis ao quadrado}}}.
+\]
 ```
 
-## Onde as fronteiras quadráticas ajudam?
+## A diferença está na covariância
+
+```{=latex}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{.46\textwidth}
+\holoeyebrow{LDA · uma matriz comum}
+\centering
+\begin{tikzpicture}
+\draw[HoloCyan,line width=1pt,rotate around={28:(-.9,0)}] (-.9,0) ellipse (1.10 and .46);
+\draw[HoloMagenta,line width=1pt,rotate around={28:(.9,0)}] (.9,0) ellipse (1.10 and .46);
+\draw[HoloInk,dashed] (.48,-.92) -- (-.48,.92);
+\fill[HoloCyan] (-.9,0) circle (2pt);
+\fill[HoloMagenta] (.9,0) circle (2pt);
+\end{tikzpicture}\par\vspace{2mm}
+\holometric{HoloCyan}{28}{parâmetros de covariância}
+\end{column}
+\begin{column}{.46\textwidth}
+\holoeyebrow{QDA · uma matriz por classe}
+\centering
+\begin{tikzpicture}
+\draw[HoloCyan,line width=1pt,rotate around={33:(-.9,0)}] (-.9,0) ellipse (1.10 and .43);
+\draw[HoloMagenta,line width=1pt,rotate around={-28:(.9,0)}] (.9,0) ellipse (1.03 and .56);
+\draw[HoloInk,dashed] (.56,-.92) .. controls (-.65,-.5) and (-.38,.38) .. (.63,.92);
+\fill[HoloCyan] (-.9,0) circle (2pt);
+\fill[HoloMagenta] (.9,0) circle (2pt);
+\end{tikzpicture}\par\vspace{2mm}
+\holometric{HoloMagenta}{56}{parâmetros de covariância}
+\end{column}
+\end{columns}
+\vspace{2mm}
+{\color{HoloMuted}\small Sete preditores, duas classes. Com matriz comum, os termos quadráticos se cancelam.\\A QDA exige covariâncias invertíveis em cada classe.}
+```
+
+## Elipses e espirais
 
 ```{r}
 #| results: asis
-s <- read.csv(file.path(TAB, "simulacoes_2d.csv"), fileEncoding = "UTF-8")
-ordem <- c("Elipses", "Círculos", "Espirais", "Covariância igual")
-metodos <- c("LDA", "QDA", "Naive Bayes", "KNN", "SVM radial")
-pct <- function(x) formatC(100 * x, digits = 1, format = "f", decimal.mark = ",")
-tabela <- data.frame(Cenário = ordem, check.names = FALSE)
-for (m in metodos) {
-  linhas <- s[s$modelo == m, ]
-  tabela[[m]] <- pct(linhas$balanceada[match(ordem, linhas$cenario)])
+fronteiras <- new.env()
+for (arquivo in c("01_dados.R", "02_modelos.R", "04_saidas.R")) {
+  source(file.path("..", "analise", arquivo), local = fronteiras, encoding = "UTF-8")
 }
-cat(knitr::kable(tabela, format = "latex", booktabs = TRUE), sep = "\n")
+g <- suppressMessages(
+  fronteiras$figura_fronteiras(c("Elipses", "Espirais")) +
+    facet_wrap(vars(cenario, modelo), nrow = 1)
+)
+grafico(g, "fronteiras", w = 11.1, h = 3.65, altura = .64)
 ```
 
-Acurácia balanceada média (%). 20 repetições por cenário, com 300 casos de treino e 3.000 de teste. KNN e SVM usaram hiperparâmetros fixos.
+```{=latex}
+{\color{HoloMuted}\small Pontos do treino e regiões de classificação de um ajuste ilustrativo.}
+```
 
-**Nos círculos**, uma fronteira quadrática pode separar as classes pelo raio. **Nas espirais**, KNN e SVM radial acompanham melhor as voltas.
+## Quando a fronteira quadrática ajuda?
+
+```{r}
+#| results: asis
+g <- ggplot(sim, aes(balanceada, modelo, colour = modelo, shape = modelo)) +
+  geom_vline(xintercept = .5, colour = "#8BA8B7", linetype = 3) +
+  geom_point(size = 3.1) +
+  facet_wrap(~ cenario, nrow = 2) +
+  cores + formas +
+  scale_x_continuous(breaks = seq(.5, 1, .1), labels = scales::label_percent()) +
+  coord_cartesian(xlim = c(.46, 1.01)) +
+  labs(x = "Acurácia balanceada média em teste", y = NULL) +
+  tema +
+  theme(legend.position = "none", panel.grid.major.y = element_blank())
+grafico(g, "geometrias", h = 4.6, altura = .63)
+```
+
+```{=latex}
+{\color{HoloMuted}\small 20 repetições · 300 casos de treino · 3.000 de teste · KNN e SVM com hiperparâmetros fixos.}
+```
 
 ## O tamanho do treino muda a comparação
 
 ```{r}
 #| results: asis
-fig("tamanho_amostral.png", 0.64)
+g <- ggplot(tamanho, aes(n, balanceada, colour = modelo, shape = modelo)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3.0) +
+  facet_wrap(~ regime) +
+  cores + formas +
+  scale_x_log10(breaks = sort(unique(tamanho$n))) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Observações de treino (escala log)", y = "Acurácia balanceada média") +
+  tema
+grafico(g, "tamanho", h = 4.2, altura = .63)
 ```
 
-## Com mais dados, a vantagem ficou mais estável
+```{=latex}
+{\color{HoloMuted}\small Sete preditores · 50 repetições por condição · 3.000 casos de teste por repetição.}
+```
+
+## A diferença entre QDA e LDA nos dois cenários
 
 ```{r}
 #| results: asis
-dif <- read.csv(file.path(TAB, "tamanho_contraste.csv"), fileEncoding = "UTF-8")
-tab <- subset(dif, regime == "Diferentes" & n %in% c(20, 80, 600))
-tabela_n <- data.frame(
-  "Treino" = tab$n,
-  "Diferença média (p.p.)" = pct(tab$diferenca_pp / 100),
-  "Desvio-padrão (p.p.)" = pct(tab$dp_pp / 100),
-  "Vitórias da QDA" = paste0(tab$vitorias_qda, "/", tab$repeticoes),
-  check.names = FALSE
-)
-cat(knitr::kable(tabela_n, format = "latex", booktabs = TRUE), sep = "\n")
+g <- ggplot(contraste, aes(treino, diferenca_pp, colour = regime)) +
+  geom_hline(yintercept = 0, colour = "#8BA8B7", linetype = 3) +
+  geom_linerange(aes(ymin = diferenca_pp - dp_pp, ymax = diferenca_pp + dp_pp),
+                 linewidth = 1.0, alpha = .78) +
+  geom_point(size = 3.5) +
+  facet_wrap(~ regime) +
+  scale_colour_manual(values = c("#27E7F2", "#FF4FD8")) +
+  scale_y_continuous(breaks = seq(-15, 15, 5), limits = c(-15, 16)) +
+  labs(x = "Total de observações de treino", y = "QDA − LDA (p.p.)") +
+  tema +
+  theme(panel.grid.major.x = element_blank(), legend.position = "none")
+grafico(g, "vantagem", h = 3.85, altura = .60)
 ```
 
-Diferença pareada **QDA − LDA** com covariâncias diferentes. Com covariâncias iguais, a **LDA teve maior acurácia balanceada média** nos seis tamanhos de treino.
+```{=latex}
+{\color{HoloMuted}\small Pontos: médias. Traços: média \(\pm\) um desvio-padrão entre repetições.}
+```
 
-## Aplicação à base Pima
+## Da base Pima ao teste
 
-**Problema.** Classificar o status observado de diabetes em uma amostra histórica de mulheres de origem Pima, com 21 anos ou mais, da região de Phoenix. Fonte: pacote MASS.
+```{=latex}
+\holoeyebrow{Fonte: MASS}
+{\large Casos completos de uma amostra histórica de mulheres de origem Pima, na região de Phoenix.}
+\vspace{3mm}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm,every node/.style={align=center}]
+\node[qdaetapa,text width=25mm] (base) {\textbf{532 casos}\\7 preditores};
+\node[qdaetapa,draw=HoloMagenta,text width=32mm,above right=0mm and 13mm of base] (tr)
+  {\textbf{200 · treino}\\ajuste dos modelos};
+\node[qdaetapa,draw=HoloLime,text width=32mm,below right=0mm and 13mm of base] (te)
+  {\textbf{332 · teste}\\avaliação final};
+\node[qdaetapa,draw=HoloViolet,text width=30mm,right=of tr] (cv)
+  {\textbf{5 dobras}\\KNN e SVM};
+\node[qdaetapa,draw=HoloLime,text width=30mm,right=of te] (y)
+  {\textbf{Classe positiva}\\rótulo do MASS};
+\draw[qdafluxo] (base.east) -- (tr.west);
+\draw[qdafluxo] (base.east) -- (te.west);
+\draw[qdafluxo] (tr.east) -- (cv.west);
+\draw[qdafluxo] (te.east) -- (y.west);
+\end{tikzpicture}
+\end{center}
+```
 
-- Sete preditores numéricos, incluindo glicose, IMC e idade.
-- Partições de MASS preservadas: **200 pessoas no treino e 332 no teste**.
-- KNN e SVM radial ajustados por validação cruzada estratificada de 5 dobras no treino. Padronização refeita dentro de cada dobra.
-- Acurácia balanceada é a média entre sensibilidade e especificidade. A classe positiva é $\texttt{Yes}$.
-
-## A acurácia pode esconder diferenças entre classes
+## Acurácia balanceada no teste da Pima
 
 ```{r}
 #| results: asis
-pima <- read.csv(file.path(TAB, "pima_metricas.csv"), fileEncoding = "UTF-8")
-tabela_pima <- data.frame(
-  Modelo = pima$modelo, Acurácia = pct(pima$acuracia),
-  Balanceada = pct(pima$balanceada), Sensibilidade = pct(pima$sensibilidade),
-  Especificidade = pct(pima$especificidade)
-)
-cat(knitr::kable(tabela_pima, format = "latex", booktabs = TRUE), sep = "\n")
+g <- ggplot(metricas_pima, aes(values, modelo, colour = modelo, shape = modelo)) +
+  geom_point(size = 3.2) +
+  geom_text(aes(label = paste0(pct(values), "%")), colour = "#EAFBFF", hjust = -.38, size = 3.5) +
+  facet_wrap(~ ind, nrow = 1) +
+  cores + formas +
+  scale_x_continuous(breaks = c(.5, .6, .7, .8, .9), labels = scales::label_percent()) +
+  coord_cartesian(xlim = c(.48, 1.015)) +
+  labs(x = NULL, y = NULL) +
+  tema +
+  theme(legend.position = "none", panel.grid.major.y = element_blank())
+grafico(g, "pima_metricas", h = 3.55, altura = .62)
 ```
 
-Resultados em % no mesmo teste. A LDA obteve a maior acurácia balanceada. Sensibilidade mede acerto entre os casos positivos e especificidade, entre os negativos.
+```{=latex}
+{\color{HoloMuted}\small Acurácia balanceada = média entre sensibilidade e especificidade. Priori positiva no treino para LDA e QDA: 34\%.}
+```
 
-## Comparação dos erros na Pima
+## Que erros os dois modelos cometeram?
 
 ```{r}
 #| results: asis
-cm <- read.csv(file.path(TAB, "pima_confusao.csv"), fileEncoding = "UTF-8")
-cm <- subset(cm, modelo %in% c("LDA", "QDA"))
-falsos_neg <- subset(cm, real == "Yes" & predita == "No")
-falsos_pos <- subset(cm, real == "No" & predita == "Yes")
-erros <- data.frame(
-  Modelo = falsos_neg$modelo,
-  "Falsos negativos (109 positivos)" = falsos_neg$Freq,
-  "Falsos positivos (223 negativos)" = falsos_pos$Freq[match(falsos_neg$modelo, falsos_pos$modelo)],
-  check.names = FALSE
-)
-cat(knitr::kable(erros, format = "latex", booktabs = TRUE), sep = "\n")
-dif_pima <- read.csv(file.path(TAB, "pima_contraste.csv"))
+g <- ggplot(erros, aes(Freq, modelo, fill = modelo)) +
+  geom_col(width = .57, alpha = .80) +
+  geom_text(aes(label = Freq), hjust = -.4, colour = "#EAFBFF", fontface = "bold", size = 4.2) +
+  facet_wrap(~ tipo, nrow = 1) +
+  scale_fill_manual(values = cor_modelo) +
+  scale_x_continuous(breaks = seq(0, 50, 10), limits = c(0, 55)) +
+  labs(x = "Erros no teste", y = NULL) +
+  tema +
+  theme(legend.position = "none", panel.grid.major.y = element_blank())
+grafico(g, "pima_erros", h = 2.85, altura = .57)
 ```
 
-Diferença de acurácia balanceada **QDA − LDA** de **`r pct(dif_pima$diferenca_pp / 100)` p.p.** O intervalo de 95% vai de **`r pct(dif_pima$inferior_pp / 100)` a `r pct(dif_pima$superior_pp / 100)` p.p.** no teste.
+**QDA − LDA: `r pp(resumo_pima$diferenca_pp)` p.p.** em acurácia balanceada. IC 95% de `r pp(resumo_pima$inferior_pp)` a `r pp(resumo_pima$superior_pp)` p.p. por reamostragem pareada do teste, com os modelos já ajustados.
 
-## Conclusão
+## O que os experimentos permitem concluir?
 
-- Nas simulações, **covariâncias diferentes** favoreceram a QDA quando havia dados suficientes para estimá-las.
-- Nas espirais, a geometria exigiu uma fronteira mais flexível.
-- Na Pima, a **LDA obteve a maior acurácia balanceada** no teste. A comparação se refere a essa amostra histórica.
-
-**Referências.** James et al. (2021), *An Introduction to Statistical Learning*, cap. 4. MASS, documentação da base Pima.
+```{=latex}
+\begin{columns}[t,onlytextwidth]
+\begin{column}{.31\textwidth}
+\begin{block}{Covariâncias}
+A QDA ganhou com covariâncias diferentes no cenário escolhido. A LDA teve maior média com covariâncias iguais.
+\end{block}
+\end{column}
+\begin{column}{.31\textwidth}
+\begin{alertblock}{Geometria}
+Nas espirais, a fronteira quadrática foi insuficiente.
+\end{alertblock}
+\end{column}
+\begin{column}{.31\textwidth}
+\begin{exampleblock}{Aplicação}
+A LDA teve a maior acurácia balanceada observada. O intervalo da diferença inclui zero.
+\end{exampleblock}
+\end{column}
+\end{columns}
+\vspace{4mm}
+\centering
+{\large\bfseries O ganho da QDA depende das covariâncias e do treino.}\par
+\vspace{3mm}
+{\color{HoloMuted}\scriptsize James et al. (2021), \textit{An Introduction to Statistical Learning}, cap. 4 · Friedman (1989) · MASS, documentação da Pima}
+```

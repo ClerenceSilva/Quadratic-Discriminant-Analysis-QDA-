@@ -15,3 +15,9 @@ Na simulação em 2D, KNN usa `k = 15` e SVM radial usa `C = 2` e `gamma = 1/p`.
 A acurácia balanceada é a média da sensibilidade e da especificidade. Na Pima, o bootstrap pareado reamostra os casos de teste separadamente em cada classe. O intervalo é condicionado aos modelos já ajustados.
 
 `05_diagnosticos.R` adapta a QDA manual de Leonardo e compara as classes preditas com as de `MASS::qda()`. Os tempos registrados descrevem esta execução. O custo de busca de hiperparâmetros fica fora da medição.
+
+## Análises complementares
+
+Execute `Rscript analise/suplemento.R` na raiz. O script reproduz o gradiente de covariância com sementes fixas, a referência de Bayes, as verificações de sensibilidade com e sem glicose, as 50 partições estratificadas da Pima e a seleção do peso de regularização no treino. As tabelas registram resultados agregados.
+
+Na QDA, a matriz de covariância amostral da classe k tem posto de no máximo n_k − 1. Para invertê-la no caso usual, cada classe precisa de mais observações que preditores e as colunas não podem ter dependência linear exata. A diferença entre dois escores da LDA é linear porque ambos usam a mesma covariância e os termos quadráticos em x e de log-determinante se cancelam. Com prioris iguais, o escore binário dá o mesmo peso às classes, como faz a acurácia balanceada.
