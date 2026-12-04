@@ -408,7 +408,7 @@ tema <- theme_minimal(base_size = 12) +
 
 Escolhemos a QDA para investigar quando as diferenças na dispersão das classes justificam uma fronteira mais flexível.
 
-O professor autorizou o trio. A divisão do trabalho contemplou três partes complementares do estudo: explicar o método, testar as fronteiras simuladas e analisar a aplicação à base Pima.
+A divisão do trabalho contemplou três partes complementares do estudo: explicar o método, testar as fronteiras simuladas e analisar a aplicação à base Pima.
 
 ## Como a QDA atribui uma classe?
 
@@ -442,8 +442,6 @@ A QDA exige covariâncias invertíveis. Com $p$ preditores, são necessárias ma
 fig("fronteiras_video.png", 0.69)
 ```
 
-Os pontos são do treino. As cores de fundo mostram a classe prevista por cada modelo.
-
 ## Onde as fronteiras quadráticas ajudam?
 
 ```{r}
@@ -470,8 +468,6 @@ Acurácia balanceada média (%). 20 repetições por cenário, com 300 casos de 
 #| results: asis
 fig("tamanho_amostral.png", 0.64)
 ```
-
-Duas classes balanceadas, 7 preditores e 50 repetições por condição. Em cada repetição, os modelos são avaliados nos mesmos 3.000 casos de teste.
 
 ## Com mais dados, a vantagem ficou mais estável
 
