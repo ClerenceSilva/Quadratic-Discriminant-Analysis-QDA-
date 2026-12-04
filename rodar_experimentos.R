@@ -1,4 +1,4 @@
-# Execute com Rscript --vanilla rodar_experimentos.R na pasta trabalho leos.
+# Execute com Rscript --vanilla rodar_experimentos.R na raiz do repositório.
 # QDA_RESULTADOS pode apontar para uma pasta nova para cada execução.
 if (!l10n_info()[["UTF-8"]]) {
   stop("Configure um locale UTF-8 antes de executar. Consulte README.md.")
