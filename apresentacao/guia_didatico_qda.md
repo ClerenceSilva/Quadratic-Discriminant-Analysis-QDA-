@@ -289,9 +289,43 @@ O quadro segue o [roteiro de gravação](README.md), com **9min20s de conteúdo 
 - Confiram se o vídeo registra a contribuição de cada integrante e se os três têm uma fala.
 - Publiquem o vídeo e testem o link sem sessão ou permissão prévia. O PDF de entrega deve trazer os nomes completos, o método e o link. Cada integrante envia o mesmo PDF no UFPR Virtual até o prazo do [enunciado](../instru%C3%A7oes/seminario_final.md).
 
-## Referências
 
-- James, G., Witten, D., Hastie, T. e Tibshirani, R. (2021). *An Introduction to Statistical Learning*, 2ª ed., capítulo 4. [Página do livro](https://www.statlearning.com/)
-- Friedman, J. H. (1989). *Regularized Discriminant Analysis*. [DOI](https://doi.org/10.1080/01621459.1989.10478752)
-- Pacote MASS. Documentação dos conjuntos `Pima.tr` e `Pima.te`. [Manual](https://cran.r-project.org/web/packages/MASS/refman/MASS.html#Pima.tr)
-- Smith, J. W. et al. (1988). *Using the ADAP learning algorithm to forecast the onset of diabetes mellitus*. [Artigo](https://pmc.ncbi.nlm.nih.gov/articles/PMC2245318/)
+## Referências e materiais de estudo
+
+### Por onde começar
+
+| Se você vai explicar… | Comece por aqui | O que praticar |
+| --- | --- | --- |
+| **Slides 1–4 · Fundamentos da QDA** | Capítulo 4 do ISL com R e aula de análise discriminante do I2ML. | Explique cada termo do escore e mostre por que o termo quadrático se cancela na LDA. |
+| **Slides 5–8 · Fronteiras e tamanho do treino** | Exemplo visual do scikit-learn e capítulos 4 e 9 do ISL com R. | Compare elipses, círculos e espirais. Para cada um, diga qual característica da fronteira ajuda a separar as classes. |
+| **Slides 9–12 · Pima, métricas e incerteza** | Manual do MASS para a Pima, vídeo sobre matriz de confusão e capítulo 5 do ISL com R. | Calcule a acurácia balanceada com a [matriz do projeto](../resultados/tabelas/pima_confusao.csv) e explique o que é reamostrado no nosso [bootstrap](../analise/05_diagnosticos.R). |
+
+### Livros
+
+- **James, G., Witten, D., Hastie, T. e Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2ª ed.** Comece pelo capítulo 4 para LDA, QDA, Naive Bayes e exemplos em R. Consulte o capítulo 5 para validação cruzada e bootstrap e o 9 para SVM. O capítulo 4 também ajuda a ligar os modelos gaussianos ao classificador de Bayes. [Livro no site dos autores](https://www.statlearning.com/) · [Laboratórios e slides da 2ª edição](https://www.statlearning.com/resources-second-edition)
+- **Izbicki, R. e Santos, T. M. dos (2020). *Aprendizado de máquina: uma abordagem estatística*.** Livro gratuito em português. O capítulo 8 é um ponto de partida para revisar métodos de classificação e sua relação com o classificador de Bayes. [Página do livro e PDF](https://rafaelizbicki.com/ame/)
+- **Hastie, T., Tibshirani, R. e Friedman, J. (2009). *The Elements of Statistical Learning*, 2ª ed.** A seção 4.3 aprofunda a análise discriminante, incluindo o caso quadrático e a regularização. Use para entender como estimar covariâncias separadas muda a regra de decisão. [Página do livro na Springer](https://doi.org/10.1007/978-0-387-84858-7)
+- **Efron, B. e Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*.** Referência para aprofundar a reamostragem e os intervalos bootstrap, incluindo o intervalo percentil. Para entender a adaptação pareada e estratificada do seminário, leia junto com a seção 6.4 deste guia. [Página do livro na editora](https://www.routledge.com/An-Introductionto-the-Bootstrap/Efron-Tibshirani/p/book/9780429246593)
+- **Venables, W. N. e Ripley, B. D. (2002). *Modern Applied Statistics with S*, 4ª ed.** Referência para quem quer estudar análise de dados em R a partir do livro que acompanha o pacote MASS. [Página dos autores em Oxford](https://www.stats.ox.ac.uk/pub/MASS4/)
+
+### Artigos
+
+- **Friedman, J. H. (1989). *Regularized Discriminant Analysis*.** Leitura para aprofundar a ideia de estabilizar a estimativa de covariância na análise discriminante. Ajuda a contextualizar a combinação de um parâmetro usada na seção 7.4. [DOI](https://doi.org/10.1080/01621459.1989.10478752)
+- **Smith, J. W., Everhart, J. E., Dickson, W. C., Knowler, W. C. e Johannes, R. S. (1988). *Using the ADAP Learning Algorithm to Forecast the Onset of Diabetes Mellitus*.** Fonte histórica citada pelo MASS. Consulte para entender a origem dos dados e o contexto da glicose. Para conferir variáveis e partições usadas no seminário, leia a documentação do MASS. [Artigo em acesso aberto](https://pmc.ncbi.nlm.nih.gov/articles/PMC2245318/)
+- **Brodersen, K. H., Ong, C. S., Stephan, K. E. e Buhmann, J. M. (2010). *The Balanced Accuracy and Its Posterior Distribution*.** Explica por que a acurácia geral pode ser enganosa com classes desbalanceadas e motiva a acurácia balanceada. O artigo segue uma abordagem posterior para a incerteza. Nosso intervalo é o bootstrap descrito na seção 6.4. [DOI](https://doi.org/10.1109/ICPR.2010.764)
+
+### Sites e documentação
+
+- **Minitab · O que é análise discriminante quadrática?** Explicação curta em português para revisar o papel das covariâncias específicas por grupo. [Página em português](https://support.minitab.com/pt-br/minitab/help-and-how-to/statistical-modeling/multivariate/supporting-topics/discriminant-analysis/what-is-quadratic-discriminant-analysis/)
+- **Penn State, STAT 505 · Discriminant Analysis.** Notas de aula com exemplos, prioris, probabilidades posteriores e avaliação da classificação. [Lição 10](https://online.stat.psu.edu/stat505/Lesson10)
+- **scikit-learn · Linear and Quadratic Discriminant Analysis.** Traz a derivação pela regra de Bayes, a ligação entre QDA com covariâncias diagonais e Naive Bayes gaussiano e um exemplo com elipses e fronteiras de decisão. [Guia com exemplo visual](https://scikit-learn.org/stable/modules/lda_qda.html)
+- **Documentação do MASS.** Use as páginas das funções para conferir os argumentos e as prioris. A documentação dos dados descreve a população, os preditores e as partições da Pima. [QDA](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/qda.html) · [LDA](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/lda.html) · [Pima](https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/Pima.tr.html)
+- **tidymodels, yardstick · Balanced accuracy.** Consulte a definição e os exemplos da métrica. No nosso caso binário, compare a fórmula com a média de sensibilidade e especificidade da seção 3. [Documentação](https://yardstick.tidymodels.org/reference/bal_accuracy.html)
+- **tidymodels, rsample · V-Fold Cross-Validation.** Ajuda a visualizar a divisão entre ajuste e validação em cada dobra e o papel da estratificação. [Documentação](https://rsample.tidymodels.org/reference/vfold_cv.html)
+
+### Vídeos e cursos
+
+- **I2ML · Discriminant Analysis.** Aula focada em LDA e QDA para rever a diferença entre matrizes compartilhadas e específicas por classe. A página reúne o vídeo, os slides e um teste curto. [Aula e materiais](https://slds-lmu.github.io/i2ml/chapters/03_supervised_classification/03-05-classification-discranalysis/)
+- **Statistical Learning with R · Curso complementar do ISL.** Procure os blocos de classificação, métodos de reamostragem e SVM. A playlist reúne teoria e sessões práticas em R. [Página do curso](https://www.statlearning.com/online-courses) · [Playlist](https://www.youtube.com/playlist?list=PLoROMvodv4rOzrYsAxzQyHb8n_RWNuS1e)
+- **StatQuest · The Confusion Matrix.** Revisão visual de verdadeiros e falsos positivos e negativos. Depois de assistir, refaça a leitura das duas barras de erros do slide 11. [Vídeo](https://www.youtube.com/watch?v=Kdsp6soqA7o)
+- **StatQuest · Bootstrapping Main Ideas.** Introdução visual à reamostragem com reposição e aos intervalos de confiança. Aplique a ideia ao seminário imaginando cada sorteio de um caso dentro de sua classe junto com as duas previsões. [Vídeo](https://www.youtube.com/watch?v=Xz0x-8-cgaQ)
