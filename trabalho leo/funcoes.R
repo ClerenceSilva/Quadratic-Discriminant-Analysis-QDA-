@@ -1,5 +1,5 @@
 # =====================================================================
-# funcoes.R  --  Funções compartilhadas por relatorio.qmd e slides.qmd
+# funcoes.R  --  Funções compartilhadas pelos experimentos e pelos slides
 # Seminário Final: Quadratic Discriminant Analysis (QDA)
 # Pacotes necessários: MASS, e1071, class, ggplot2, dplyr, tidyr, knitr
 # (MASS, e1071 e class são chamados com `::` para não mascarar dplyr)
@@ -140,35 +140,54 @@ n_parametros <- function(p, K = 2) {
 #    treino: data.frame com coluna `classe` (fator) e preditores numéricos
 # ---------------------------------------------------------------------
 
-metodos_padrao <- c("QDA", "Naive Bayes", "k-NN", "SVM radial")
+metodos_padrao <- c("QDA", "LDA", "Naive Bayes", "k-NN", "SVM radial")
 
-ajustar <- function(metodo, treino) {
+dobras_estratificadas <- function(y, k = 5) {
+  ids <- integer(length(y))
+  for (classe in levels(y)) {
+    i <- which(y == classe)
+    ids[i] <- sample(rep(seq_len(k), length.out = length(i)))
+  }
+  ids
+}
+
+ajustar <- function(metodo, treino, hiper = NULL, dobras = NULL, balanceada = FALSE) {
   vars <- setdiff(names(treino), "classe")
-  p <- length(vars)
+  if (is.null(hiper) && metodo %in% c("k-NN", "SVM radial")) {
+    grade <- if (metodo == "k-NN") {
+      data.frame(k = c(3, 5, 7, 11, 15, 21))
+    } else {
+      expand.grid(gamma = 2^(-2:3) / length(vars), cost = c(1, 10, 100))
+    }
+    if (is.null(dobras)) dobras <- dobras_estratificadas(treino$classe)
+    metrica <- if (balanceada) "acuracia_bal" else "acuracia"
+    nota <- vapply(seq_len(nrow(grade)), function(i) {
+      pred <- treino$classe
+      for (j in sort(unique(dobras))) {
+        valido <- dobras == j
+        modelo <- ajustar(metodo, treino[!valido, ], hiper = grade[i, , drop = FALSE])
+        pred[valido] <- predizer(modelo, treino[valido, ])
+      }
+      metricas(pred, treino$classe)[[metrica]]
+    }, numeric(1))
+    hiper <- grade[which.max(nota), , drop = FALSE]
+  }
 
   obj <- switch(metodo,
     "QDA" = MASS::qda(classe ~ ., data = treino),
-    # Naive Bayes gaussiano: normal univariada por preditor e por classe
-    # (equivale a uma QDA com covariância diagonal); implementação própria
+    "LDA" = MASS::lda(classe ~ ., data = treino),
     "Naive Bayes" = nb_manual(treino),
     "k-NN" = {
       centro <- colMeans(treino[vars])
-      escala <- apply(treino[vars], 2, sd)
-      Z <- scale(treino[vars], center = centro, scale = escala)
-      ks <- c(3, 5, 7, 11, 15, 21)
-      acc <- sapply(ks, function(k) mean(class::knn.cv(Z, treino$classe, k = k) == treino$classe))
-      list(centro = centro, escala = escala, k = ks[which.max(acc)])
+      escala <- vapply(treino[vars], sd, numeric(1))
+      list(centro = centro, escala = escala,
+           Z = scale(treino[vars], center = centro, scale = escala))
     },
-    "SVM radial" = {
-      e1071::tune.svm(
-        classe ~ ., data = treino, kernel = "radial",
-        gamma = (2^(-2:3)) / p, cost = c(1, 10, 100),
-        tunecontrol = e1071::tune.control(cross = 5)
-      )$best.model
-    },
+    "SVM radial" = e1071::svm(classe ~ ., data = treino, kernel = "radial",
+                             gamma = hiper$gamma, cost = hiper$cost),
     stop("Método desconhecido: ", metodo)
   )
-  list(metodo = metodo, obj = obj, vars = vars, treino = treino)
+  list(metodo = metodo, obj = obj, vars = vars, treino = treino, hiper = hiper)
 }
 
 predizer <- function(modelo, novos) {
@@ -176,12 +195,10 @@ predizer <- function(modelo, novos) {
   v <- modelo$vars
   switch(modelo$metodo,
     "QDA" = predict(o, novos[v])$class,
+    "LDA" = predict(o, novos[v])$class,
     "Naive Bayes" = predict(o, novos[v]),
-    "k-NN" = class::knn(
-      train = scale(modelo$treino[v], center = o$centro, scale = o$escala),
-      test  = scale(novos[v],         center = o$centro, scale = o$escala),
-      cl = modelo$treino$classe, k = o$k
-    ),
+    "k-NN" = class::knn(o$Z, scale(novos[v], center = o$centro, scale = o$escala),
+                        modelo$treino$classe, k = modelo$hiper$k),
     "SVM radial" = predict(o, novos[v])
   )
 }
@@ -205,16 +222,16 @@ plot_dados <- function(dados, titulo = NULL) {
 # Calcula a malha de predições de cada método. É a parte cara (ajuste +
 # escolha de hiperparâmetros), por isso o resultado pode ser salvo em disco
 # (ver rodar_experimentos.R) e a figura refeita depois sem reajustar nada.
-calcular_malha <- function(dados, metodos = metodos_padrao, n_grade = 200) {
+calcular_malha <- function(dados, metodos = metodos_padrao, n_grade = 90) {
   g <- expand.grid(
     x1 = seq(min(dados$x1) - 0.5, max(dados$x1) + 0.5, length.out = n_grade),
     x2 = seq(min(dados$x2) - 0.5, max(dados$x2) + 0.5, length.out = n_grade)
   )
+  dobras <- dobras_estratificadas(dados$classe)
   malha <- lapply(metodos, function(m) {
-    mod <- ajustar(m, dados)
+    mod <- ajustar(m, dados, dobras = dobras)
     g$pred <- predizer(mod, g)
-    g$acc_treino <- mean(predizer(mod, dados) == dados$classe)
-    g$metodo <- sprintf("%s (acc. treino %.0f%%)", m, 100 * g$acc_treino)
+    g$metodo <- m
     g
   }) |> bind_rows()
   malha$metodo <- factor(malha$metodo, levels = unique(malha$metodo))
@@ -233,14 +250,16 @@ plot_malha <- function(malha, dados, equal = TRUE, nrow = 1) {
     scale_fill_manual(values = cores, guide = "none") +
     scale_colour_manual(values = cores) +
     facet_wrap(~metodo, nrow = nrow) +
+    scale_x_continuous(n.breaks = 3) +
+    scale_y_continuous(n.breaks = 3) +
     coord +
     labs(colour = "Classe", x = names(dados)[1], y = names(dados)[2]) +
     theme_minimal(base_size = 12) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", panel.spacing.x = grid::unit(0.8, "lines"))
 }
 
 # Atalho: calcula a malha e desenha (use calcular_malha + plot_malha para reaproveitar)
-plot_fronteira <- function(dados, metodos = metodos_padrao, n_grade = 200) {
+plot_fronteira <- function(dados, metodos = metodos_padrao, n_grade = 90) {
   plot_malha(calcular_malha(dados, metodos, n_grade), dados)
 }
 
@@ -266,96 +285,34 @@ metricas <- function(pred, real, positiva = levels(real)[2]) {
     especificidade = espec)
 }
 
-# Ajusta todos os métodos no treino e avalia no teste (uma partição)
 avaliar_metodos <- function(treino, teste, metodos = metodos_padrao) {
-  lapply(metodos, function(m) {
-    t_ajuste <- system.time(mod <- ajustar(m, treino))[["elapsed"]]
-    t_pred   <- system.time(pred <- predizer(mod, teste))[["elapsed"]]
-    tibble(metodo = m, !!!as.list(metricas(pred, teste$classe)),
-           tempo_ajuste = t_ajuste,  # segundos; inclui a escolha de hiperparâmetros (k-NN, SVM)
-           tempo_pred   = t_pred)    # segundos para classificar todo o conjunto de teste
-  }) |> bind_rows()
+  dobras <- dobras_estratificadas(treino$classe)
+  bind_rows(lapply(metodos, function(m) {
+    mod <- ajustar(m, treino, dobras = dobras)
+    tibble(metodo = m, !!!as.list(metricas(predizer(mod, teste), teste$classe)))
+  }))
 }
 
-# Repete treino/teste em dados simulados. Devolve uma linha por
-# (repetição, método) com as quatro métricas.
-comparar <- function(gerador, metodos = metodos_padrao,
-                     n_treino = 300, n_teste = 3000, reps = 20) {
-  lapply(seq_len(reps), function(r) {
-    tr <- gerador(n_treino)
-    te <- gerador(n_teste)
-    avaliar_metodos(tr, te, metodos) |> mutate(rep = r)
-  }) |> bind_rows()
+simular_comparacao <- function(reps = 20, n_treino = 300) {
+  bind_rows(lapply(names(cenarios), function(nm) {
+    gerar <- cenarios[[nm]]
+    bind_rows(lapply(seq_len(reps), function(r) {
+      treino <- gerar(n_treino)
+      teste <- gerar(3000)
+      avaliar_metodos(treino, teste) |> mutate(rep = r, cenario = nm)
+    }))
+  })) |> mutate(cenario = factor(cenario, levels = names(cenarios)))
 }
 
-# Todos os cenários simulados (saída "crua", uma linha por repetição e método)
-simular_comparacao <- function(reps = 20, n_treino = 300, metodos = metodos_padrao) {
-  lapply(names(cenarios), function(nm) {
-    comparar(cenarios[[nm]], metodos, n_treino = n_treino, reps = reps) |>
-      mutate(cenario = nm)
-  }) |>
-    bind_rows() |>
-    mutate(cenario = factor(cenario, levels = names(cenarios)),
-           metodo  = factor(metodo, levels = metodos))
-}
-
-# Resume (média e desvio-padrão, em %) por grupo
-resumir_metricas <- function(raw, por = c("cenario", "metodo")) {
-  raw |>
-    group_by(across(all_of(por))) |>
-    summarise(across(c(acuracia, acuracia_bal, sensibilidade, especificidade),
-                     ~ sprintf("%.1f (%.1f)", 100 * mean(.x), 100 * sd(.x))),
-              .groups = "drop")
-}
-
-# Resume os tempos (em milissegundos) por grupo: média (desvio-padrão)
-resumir_tempos <- function(raw, por = "metodo") {
-  raw |>
-    group_by(across(all_of(por))) |>
-    summarise(across(c(tempo_ajuste, tempo_pred),
-                     ~ sprintf("%.1f (%.1f)", 1000 * mean(.x), 1000 * sd(.x))),
-              .groups = "drop")
-}
-
-# ---------------------------------------------------------------------
-# 6. Custo computacional em função do tamanho do treino
-# ---------------------------------------------------------------------
-
-# Mede ajuste e predição para vários tamanhos de treino (teste fixo).
-custo_vs_n <- function(gerador = gerar_elipses, ns = c(200, 500, 1000, 2000),
-                       n_teste = 2000, reps = 3, metodos = metodos_padrao) {
-  te <- gerador(n_teste)
-  lapply(ns, function(n) {
-    lapply(seq_len(reps), function(r) {
-      avaliar_metodos(gerador(n), te, metodos) |> mutate(rep = r)
-    }) |>
-      bind_rows() |>
-      mutate(n_treino = n)
-  }) |>
-    bind_rows() |>
-    mutate(metodo = factor(metodo, levels = metodos))
-}
-
-# Tempos abaixo da resolução do relógio (~1 ms) são exibidos como 0,5 ms
-# para caberem na escala logarítmica.
-plot_custo <- function(res, n_teste = 2000) {
+contrastes <- function(res, grupos, referencia = "LDA") {
   res |>
-    group_by(n_treino, metodo) |>
-    summarise(across(c(tempo_ajuste, tempo_pred), mean), .groups = "drop") |>
-    pivot_longer(c(tempo_ajuste, tempo_pred), names_to = "fase", values_to = "seg") |>
-    mutate(
-      fase = factor(fase, levels = c("tempo_ajuste", "tempo_pred"),
-                    labels = c("Ajuste (inclui escolha de hiperparâmetros)",
-                               sprintf("Predição (%d observações)", n_teste))),
-      ms = pmax(1000 * seg, 0.5)
-    ) |>
-    ggplot(aes(n_treino, ms, colour = metodo)) +
-    geom_line() +
-    geom_point() +
-    scale_x_log10() +
-    scale_y_log10() +
-    facet_wrap(~fase) +
-    labs(x = "Tamanho do treino (n)", y = "Tempo (ms, escala log)", colour = "Método") +
-    theme_minimal(base_size = 12) +
-    theme(legend.position = "bottom")
+    select(all_of(grupos), rep, metodo, acuracia) |>
+    filter(metodo %in% c("QDA", referencia)) |>
+    pivot_wider(names_from = metodo, values_from = acuracia) |>
+    mutate(dif = 100 * (QDA - .data[[referencia]])) |>
+    group_by(across(all_of(grupos))) |>
+    summarise(diferenca = mean(dif), ep = sd(dif) / sqrt(n()),
+              margem = qt(.975, n() - 1) * ep,
+              inferior = diferenca - margem, superior = diferenca + margem,
+              .groups = "drop")
 }

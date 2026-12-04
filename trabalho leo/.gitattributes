@@ -1,0 +1,5 @@
+*.R text eol=lf
+*.qmd text eol=lf
+*.rds binary
+*.png binary
+*.pdf binary
