@@ -122,20 +122,23 @@ erros$tipo <- factor(erros$real, levels = c("Yes", "No"),
 erros$modelo <- factor(erros$modelo, levels = c("QDA", "LDA"))
 ```
 
-## Por que estudar a QDA?
+## Por que escolhemos a QDA?
 
 ```{=latex}
 \begin{columns}[c,onlytextwidth]
-\begin{column}{.52\textwidth}
+\begin{column}{.50\textwidth}
 \holoeyebrow{Pergunta do seminário}
-{\fontsize{20}{24}\selectfont\bfseries Como covariâncias e tamanho do treino afetam a comparação entre QDA e LDA nas simulações?\par}
-\vspace{4mm}
-{\color{HoloMuted}\small Trio autorizado pelo professor, com o trabalho dividido nas três frentes ao lado.}
+{\Large\bfseries Quando vale a pena estimar uma covariância por classe?\par}
+\vspace{3mm}
+{\small A QDA permite estudar esse ganho porque a forma da fronteira vem diretamente das covariâncias.}
 \end{column}
-\begin{column}{.44\textwidth}
-\holometric{HoloCyan}{QDA}{Regra de classificação}\par\vspace{1mm}
-\holometric{HoloMagenta}{2D}{Fronteiras simuladas}\par\vspace{1mm}
-\holometric{HoloLime}{Pima}{Aplicação e erros}
+\begin{column}{.45\textwidth}
+\begin{block}{Comparação principal}
+QDA e LDA usam o mesmo modelo gaussiano por classe. Liberar a covariância na QDA muda a fronteira e aumenta o número de parâmetros.
+\end{block}
+\begin{exampleblock}{Ligação com a disciplina}
+O Naive Bayes gaussiano usa matrizes diagonais por classe. A QDA também permite correlações dentro de cada classe.
+\end{exampleblock}
 \end{column}
 \end{columns}
 ```
@@ -190,7 +193,7 @@ erros$modelo <- factor(erros$modelo, levels = c("QDA", "LDA"))
 \end{column}
 \end{columns}
 \vspace{2mm}
-{\color{HoloMuted}\small Sete preditores, duas classes. Com matriz comum, os termos quadráticos se cancelam.\\A QDA exige covariâncias invertíveis em cada classe.}
+{\color{HoloMuted}\small Sete preditores, duas classes. Com matriz comum, os termos quadráticos se cancelam.\\Na QDA, \(n_k \leq p\) torna a covariância amostral da classe \(k\) singular.}
 ```
 
 ## Elipses e espirais
@@ -209,7 +212,7 @@ grafico(g, "fronteiras", w = 11.1, h = 3.65, altura = .64)
 ```
 
 ```{=latex}
-{\color{HoloMuted}\small Pontos do treino e regiões de classificação de um ajuste ilustrativo.}
+{\color{HoloMuted}\small Elipses: a curvatura acompanha a mudança de inclinação. Espirais: uma quadrática não acompanha as voltas.\\Pontos de treino e regiões de classificação de um ajuste ilustrativo.}
 ```
 
 ## Quando a fronteira quadrática ajuda?
@@ -230,7 +233,7 @@ grafico(g, "geometrias", h = 4.6, altura = .63)
 ```
 
 ```{=latex}
-{\color{HoloMuted}\small 20 repetições · 300 casos de treino · 3.000 de teste · KNN e SVM com hiperparâmetros fixos.}
+{\color{HoloMuted}\small Nos círculos, o raio separa centro e anel. A QDA e o Naive Bayes gaussiano captam essa diferença.\\20 repetições · 300 casos de treino · 3.000 de teste · KNN e SVM com hiperparâmetros fixos.}
 ```
 
 ## O tamanho do treino muda a comparação
@@ -339,29 +342,39 @@ grafico(g, "pima_erros", h = 2.85, altura = .57)
 
 **QDA − LDA: `r pp(resumo_pima$diferenca_pp)` p.p.** em acurácia balanceada. IC 95% de `r pp(resumo_pima$inferior_pp)` a `r pp(resumo_pima$superior_pp)` p.p. por reamostragem pareada do teste, com os modelos já ajustados.
 
-## O que os experimentos permitem concluir?
+## Análise crítica da QDA
 
 ```{=latex}
 \begin{columns}[t,onlytextwidth]
 \begin{column}{.31\textwidth}
-\begin{block}{Covariâncias}
-A QDA ganhou com covariâncias diferentes no cenário escolhido. A LDA teve maior média com covariâncias iguais.
+\begin{block}{Onde ajuda}
+Ajuste direto, sem tunagem na versão clássica. Modela dispersões e correlações por classe e explica a forma da fronteira.
 \end{block}
 \end{column}
 \begin{column}{.31\textwidth}
-\begin{alertblock}{Geometria}
-Nas espirais, a fronteira quadrática foi insuficiente.
+\begin{alertblock}{Onde perde}
+Pouco treino por classe torna a covariância instável. Pontos extremos afetam as estimativas. Uma gaussiana por classe impõe uma fronteira quadrática entre pares.
 \end{alertblock}
 \end{column}
 \begin{column}{.31\textwidth}
-\begin{exampleblock}{Aplicação}
-A LDA teve a maior acurácia balanceada observada. O intervalo da diferença inclui zero.
+\begin{exampleblock}{Que alternativa testar}
+LDA se a covariância comum for plausível. Regularização se as matrizes forem instáveis. KNN ou SVM radial se a geometria for mais complexa.
 \end{exampleblock}
 \end{column}
 \end{columns}
-\vspace{4mm}
-\centering
-{\large\bfseries O ganho da QDA depende das covariâncias e do treino.}\par
+```
+
+## O que os experimentos permitem concluir?
+
+```{=latex}
+\begin{block}{Nos cenários gaussianos}
+Com covariâncias distintas, o ganho médio da QDA aumentou com o treino. Com matrizes iguais, a LDA ficou à frente em média.
+\end{block}
+\begin{block}{Na base Pima}
+A LDA teve a maior acurácia balanceada observada. O intervalo do contraste inclui zero e é condicionado aos ajustes desta partição.
+\end{block}
+{\color{HoloMuted}\small O teste avalia o rótulo histórico da Pima. A ordem entre a medição de glicose e a definição do rótulo é incerta.}
 \vspace{3mm}
+
 {\color{HoloMuted}\scriptsize James et al. (2021), \textit{An Introduction to Statistical Learning}, cap. 4 · Friedman (1989) · MASS, documentação da Pima}
 ```
