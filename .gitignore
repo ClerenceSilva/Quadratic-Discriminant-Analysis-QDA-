@@ -1,0 +1,9 @@
+# Arquivos locais do R e do RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Cache do Quarto e do knitr
+.quarto/
+*_cache/
