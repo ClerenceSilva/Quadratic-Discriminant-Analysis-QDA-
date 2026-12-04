@@ -2,6 +2,8 @@
 
 [PDF](slides_qda.pdf) · [Fonte Quarto](slides_qda.qmd)
 
+O arquivo [main.tex](main.tex) é o tema Prism original. O Quarto carrega dele a paleta, os cartões e os blocos e produz os gráficos a partir das tabelas em resultados/.
+
 O vídeo tem limite de 10 minutos. Esta divisão reserva 40 segundos para transições.
 
 | Tempo | Conteúdo |
