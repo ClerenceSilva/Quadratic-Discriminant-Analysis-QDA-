@@ -18,6 +18,10 @@ format:
       \def\PrismEmbutido{}
       \newcommand{\PrismRodape}{APRENDIZADO SUPERVISIONADO / QDA}
       \input{main.tex}
+      \expandafter\patchcmd\csname beamer@@tmpl@frametitle\endcsname
+        {\vspace*{3mm}}{\vspace*{6mm}}{}{\PackageError{qda}{Espaçamento superior do tema Prism não encontrado}{}}
+      \expandafter\patchcmd\csname beamer@@tmpl@frametitle\endcsname
+        {\par\vspace*{2.0mm}}{\par\vspace*{-1.0mm}}{}{\PackageError{qda}{Espaçamento inferior do tema Prism não encontrado}{}}
       \setbeamertemplate{title page}{%
         \begin{tikzpicture}[remember picture,overlay]
           \coordinate (c) at ([xshift=-34mm,yshift=3mm]current page.east);
