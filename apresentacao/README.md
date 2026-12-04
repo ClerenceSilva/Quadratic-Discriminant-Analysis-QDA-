@@ -1,5 +1,8 @@
 # Apresentação
 
-Guarde aqui o arquivo-fonte dos slides e a versão final exportada. Se os slides forem feitos em Quarto, registre neste arquivo o comando de renderização assim que o arquivo `.qmd` estiver disponível.
+- [`slides_qda.pdf`](slides_qda.pdf) é a apresentação no tema Prism.
+- [`slides_qda.qmd`](slides_qda.qmd) é o fonte editável. A capa usa “Grupo do seminário”. Edite a chave `author` para inserir os nomes dos integrantes.
 
-A estrutura sugerida está no [roteiro do seminário](../README.md#roteiro-do-seminário). As figuras e tabelas da aplicação ficam em [`resultados/`](../resultados/).
+O roteiro foi dimensionado para cerca de 10 minutos. A apresentação começa pela regra de decisão e a diferença entre QDA e LDA, passa pelas simulações e termina com o teste na base Pima e suas limitações.
+
+Para compilar, execute `quarto render apresentacao/slides_qda.qmd` a partir da raiz. A apresentação importa as tabelas e figuras de [`resultados/`](../resultados/).

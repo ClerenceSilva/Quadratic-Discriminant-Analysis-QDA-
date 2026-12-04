@@ -1,22 +1,39 @@
 # Análise Discriminante Quadrática (QDA)
 
-Repositório do seminário final de **Aprendizado Supervisionado**. O objetivo é explicar a regra de classificação da QDA e ilustrar sua aplicação a um problema de classificação. A comparação com a Análise Discriminante Linear (LDA) ajuda a discutir o efeito de estimar uma matriz de covariância para cada classe.
+Seminário final de **Aprendizado Supervisionado · UFPR**. A pergunta é quando estimar uma matriz de covariância por classe melhora a classificação o suficiente para justificar o maior número de parâmetros.
 
-## Onde colocar cada material
+- [Slides em PDF](apresentacao/slides_qda.pdf) e [fonte Quarto](apresentacao/slides_qda.qmd)
+- [Scripts em R](analise/) e [resultados](resultados/)
+- [Descrição da base Pima](dados/)
 
-| Pasta | Conteúdo |
+## Reproduzir
+
+Da raiz do repositório, instale os pacotes necessários no R.
+
+```r
+install.packages(c("MASS", "class", "e1071", "ggplot2", "scales", "knitr", "rmarkdown"))
+```
+
+Com R, Quarto e uma distribuição LaTeX com XeLaTeX e Beamer disponíveis, execute no terminal.
+
+```sh
+Rscript analise/executar.R
+quarto render apresentacao/slides_qda.qmd
+```
+
+O primeiro comando recria as tabelas e as figuras. O segundo lê essas saídas e gera `apresentacao/slides_qda.pdf`. As saídas usadas pelos slides estão no repositório, então é possível renderizar novamente após editar apenas o texto.
+
+## Desenho experimental
+
+| Bloco | Comparação |
 | --- | --- |
-| [`analise/`](analise/) | Scripts em R para preparação, ajuste e avaliação dos modelos. |
-| [`dados/`](dados/) | Origem da base, descrição das variáveis e instruções para obtenção. |
-| [`resultados/`](resultados/) | Gráficos e tabelas gerados pela análise. |
-| [`apresentacao/`](apresentacao/) | Arquivo-fonte dos slides e versão final exportada. |
+| Geometrias em 2D | Elipses, círculos concêntricos, espirais e uma configuração gaussiana com covariância igual. Compara LDA, QDA, Naive Bayes gaussiano, KNN e SVM radial em 20 repetições por cenário, com 300 observações de treino e 3.000 de teste. |
+| Tamanho amostral | Duas classes balanceadas e sete preditores sob covariâncias iguais ou diferentes. LDA, QDA e Naive Bayes em 50 repetições por condição, com tamanhos totais de treino de 20, 40, 80, 150, 300 e 600 e 3.000 casos de teste. |
+| Base Pima | Compara os cinco classificadores usando as mesmas partições de MASS, com 200 observações de treino e 332 de teste. KNN e SVM radial usam validação cruzada estratificada de cinco dobras somente no treino. |
 
-## Roteiro do seminário
+Para cada comparação, os modelos usam os mesmos dados. O desfecho principal é a acurácia balanceada, definida como a média da sensibilidade e da especificidade. Também são calculadas acurácia, sensibilidade e especificidade. Nos dados simulados, a dispersão entre repetições é descrita pelo desvio-padrão.
 
-1. Definir o problema de classificação, a variável resposta e os preditores.
-2. Apresentar a regra de decisão da QDA, seus pressupostos e a diferença em relação à LDA.
-3. Descrever a base e separar treino e avaliação. Ajustar o pré-processamento usando os dados de treino.
-4. Ajustar QDA e LDA com as mesmas partições e comparar os classificadores com as mesmas métricas.
-5. Interpretar os erros por classe e discutir as limitações da QDA quando há poucos exemplos por classe ou forte colinearidade.
+## Referências
 
-A escolha da base, os scripts e os slides serão registrados nas pastas conforme o trabalho avançar.
+- James, Witten, Hastie e Tibshirani (2021). *An Introduction to Statistical Learning*, 2ª ed., cap. 4. [Livro e materiais](https://www.statlearning.com/).
+- MASS. [Documentação de Pima.tr e Pima.te](https://www.quantargo.com/help/r/latest/packages/MASS/7.3-54/Pima.tr).

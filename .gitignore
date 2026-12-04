@@ -1,9 +1,13 @@
-# Arquivos locais do R e do RStudio
+# Arquivos locais do R, RStudio e Quarto
 .Rproj.user/
 .Rhistory
 .RData
 .Ruserdata
-
-# Cache do Quarto e do knitr
 .quarto/
 *_cache/
+apresentacao/slides_qda_files/
+
+# Saídas completas, geradas pelo pipeline
+/resultados/tabelas/simulacoes_2d_repeticoes.csv
+/resultados/tabelas/tamanho_repeticoes.csv
+/resultados/session-info.txt

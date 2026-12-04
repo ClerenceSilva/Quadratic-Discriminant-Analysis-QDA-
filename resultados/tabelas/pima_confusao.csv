@@ -1,0 +1,21 @@
+"modelo","real","predita","Freq"
+"LDA","No","No",198
+"LDA","Yes","No",42
+"LDA","No","Yes",25
+"LDA","Yes","Yes",67
+"QDA","No","No",194
+"QDA","Yes","No",47
+"QDA","No","Yes",29
+"QDA","Yes","Yes",62
+"Naive Bayes","No","No",185
+"Naive Bayes","Yes","No",43
+"Naive Bayes","No","Yes",38
+"Naive Bayes","Yes","Yes",66
+"KNN","No","No",200
+"KNN","Yes","No",53
+"KNN","No","Yes",23
+"KNN","Yes","Yes",56
+"SVM radial","No","No",202
+"SVM radial","Yes","No",46
+"SVM radial","No","Yes",21
+"SVM radial","Yes","Yes",63
