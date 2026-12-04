@@ -2,11 +2,11 @@
 title: "Quadratic Discriminant Analysis (QDA)"
 subtitle: "Fronteiras quadráticas em aprendizado supervisionado"
 author:
-  - "João Victor Pietchaki Gonçalves"
-  - "Leonardo Eizo Sakai"
-  - "Vinicius de Lima Santana"
+  - "J. V. P. Gonçalves"
+  - "L. E. Sakai"
+  - "V. L. Santana"
 institute: "CE316 — Aprendizado Supervisionado · UFPR"
-date: "2026-12-04"
+date: today
 date-format: "DD/MM/YYYY"
 lang: pt-BR
 
@@ -20,7 +20,6 @@ format:
     fig-format: png
     latex-auto-install: false
     pdf-engine: xelatex
-    pdf-engine-opts: ["-halt-on-error"]
     incremental: false
     toc: false
     section-titles: false
@@ -78,322 +77,343 @@ execute:
   fig-width: 7
   fig-height: 4.2
   fig-align: center
-  fig-crop: false
-  dev: png
 
 engine: knitr
 ---
 
+
 ```{r}
 #| include: false
-source("funcoes.R", encoding = "UTF-8")
-ler <- function(x) readRDS(file.path("resultados", paste0(x, ".rds")))
-dados <- ler("dados")
-malhas <- ler("malhas")
-sim <- ler("sim")
-pima <- ler("pima_res")
-ev <- ler("evidencias")
-tempos <- ler("res_custo")
-meta <- ler("meta")
-stopifnot(identical(unname(meta$fontes), unname(tools::md5sum(names(meta$fontes)))))
-cores <- c("#E08E5B", "#155E63")
-fmt <- function(x, d = 1) formatC(x, format = "f", digits = d, decimal.mark = ",")
-pc <- function(x, d = 1) fmt(100 * x, d)
-tab <- function(d, nomes, ...) knitr::kable(d, col.names = nomes, booktabs = TRUE, ...)
-fig <- function(g, nome, w, h, altura) {
+# Renderizar a partir da pasta onde estão slides_qda.qmd e funcoes.R.
+source("funcoes.R", encoding = "UTF-8")   # simuladores, métodos, métricas, gráficos (ggplot2, dplyr, tidyr)
+set.seed(316)
+
+PRIMARY <- "#155E63"; SECONDARY <- "#287C7E"; ACCENT <- "#5CB8B2"
+LIGHT <- "#EDF7F6"; DARK <- "#203333"; SUCCESS <- "#5A9E6F"; WARNING <- "#E08E5B"
+
+# Cores das classes na paleta do template (sobrescreve `cores` de funcoes.R)
+cores <- c(WARNING, PRIMARY)
+
+# Inclui figura como LaTeX bruto: centralizada, limitada em largura e altura (h = fração de \textheight).
+# (o pandoc/Quarto ignora Gin e out-width em beamer, por isso as figuras saíam cortadas/descentradas)
+incl <- function(p, h = 0.68) {
+  cat("\n```{=latex}\n{\\centering\\includegraphics[width=\\linewidth,height=",
+      h, "\\textheight,keepaspectratio]{", p, "}\\par}\n```\n", sep = "")
+}
+# Salva um ggplot em PNG (proporção larga) e inclui do mesmo jeito
+fig_gg <- function(g, nome, w = 8, ht = 3.5, h = 0.68) {
   dir.create("slides_figs", showWarnings = FALSE)
   f <- file.path("slides_figs", paste0(nome, ".png"))
-  ggsave(f, g, width = w, height = h, dpi = 170)
-  cerca <- strrep(intToUtf8(96), 3)
-  cat("\n", cerca, "{=latex}\n", "{\\centering\\includegraphics[width=\\linewidth,height=",
-      altura, "\\textheight,keepaspectratio]{", f, "}\\par}\n", cerca, "\n\n", sep = "")
+  ggsave(f, g, width = w, height = ht, dpi = 200)
+  incl(f, h)
 }
-graf <- function(m, d, equal = TRUE) {
-  plot_malha(m, d, equal = equal) +
-    theme(strip.text = element_text(size = 11, face = "bold"),
-          axis.text = element_text(size = 9))
+
+tema <- theme_bw(base_size = 12) +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = LIGHT))
+
+# Ajustes para figuras largas em slide: texto maior, faixas dos painéis e legenda embaixo
+tamanho <- theme(text = element_text(size = 17),
+                 strip.background = element_rect(fill = LIGHT),
+                 legend.position = "bottom")
+
+# Vírgula decimal nas tabelas (sprintf usa ponto)
+virgula <- function(d) {
+  d[] <- lapply(d, function(x) if (is.character(x)) gsub(".", ",", x, fixed = TRUE) else x)
+  d
 }
-sim_tab <- sim |> group_by(cenario, metodo) |>
-  summarise(media = mean(acuracia), dp = sd(acuracia), .groups = "drop")
-sim_dif <- contrastes(sim, "cenario")
-reg_dif <- contrastes(ev$regime, c("n", "p"))
-qda_p <- filter(pima$metricas, metodo == "QDA")
-qda_d <- filter(pima$deltas, metodo == "LDA")
-qda_b <- filter(pima$probabilidades, metodo == "QDA")
+
+# Resultados pré-computados por rodar_experimentos.R (pasta resultados/).
+# Para refazer simulações, tunagem ou tempos: rode Rscript rodar_experimentos.R
+ler <- function(x) {
+  f <- file.path("resultados", x)
+  if (!file.exists(f)) stop("Falta ", f, ". Rode antes: Rscript rodar_experimentos.R")
+  readRDS(f)
+}
+dados     <- ler("dados.rds")      # dados simulados das figuras (400 obs. por cenário)
+malhas    <- ler("malhas.rds")     # predições na grade (já com k-NN e SVM tunados)
+sim       <- ler("sim.rds")        # 20 repetições: métricas e tempos nos simulados
+pima <- ler("pima_res.rds")
+pima_res <- pima$metricas
+meta <- ler("meta.rds")
+stopifnot(identical(unname(meta$fontes), unname(tools::md5sum(names(meta$fontes)))))
+reg <- contrastes(ler("evidencias.rds")$regime, c("n", "p"))
+dif_pima <- filter(pima$deltas, metodo == "LDA")
+fmt <- function(x) formatC(x, format = "f", digits = 1, decimal.mark = ",")
+rotulos <- c("QDA", "LDA", "NB gaussiano", "k-NN", "SVM radial")
+res_custo <- ler("res_custo.rds")  # custo x tamanho do treino
+
+pima_tr <- MASS::Pima.tr |> rename(classe = type)
+pima_te <- MASS::Pima.te |> rename(classe = type)
+
 ```
 
-## Quando vale estimar uma covariância por classe?
+# Introdução
 
-- **Escolhemos QDA** porque a hipótese sobre covariâncias tem um efeito visível na fronteira de decisão.
-- **Comparação central.** LDA usa uma covariância comum. QDA estima uma por classe. Naive Bayes gaussiano estima covariâncias diagonais.
-- **Pergunta.** Em que cenários essa flexibilidade melhora a acurácia? O que acontece quando há poucos dados por parâmetro?
+## Escolha
 
-Referência teórica. James et al. (2021), cap. 4.
+<!-- **Ideia:** classificar com o Teorema de Bayes, modelando cada classe por uma **normal multivariada com média e covariância próprias**. -->
 
-## A regra de decisão da QDA
+- **Extensão** do Naive Bayes gaussiano, permitindo correlações entre preditores dentro de cada classe.
+- **Fronteira em forma fechada** permite ver exatamente o que o método consegue representar.
+- **Dilema viés–variância:** a QDA estima uma covariância por classe. A LDA usa uma só. Comparamos quando a flexibilidade compensa.
+
+# Método
+
+## Modelo
+
+Defina $\pi_k=P(Y=k)$ e $f_k(x)=f_{X\mid Y}(x\mid k)$.
 
 $$
-X\mid Y=k\sim\mathcal{N}_p(\mu_k,\Sigma_k),\qquad \pi_k=P(Y=k).
+P(Y=k\mid X=x)=\frac{f_k(x)\pi_k}{\sum_{\ell} f_{\ell}(x)\pi_{\ell}}.
 $$
 
+Na QDA, $f_k$ é a densidade normal multivariada com média $\mu_k$ e covariância $\Sigma_k$.
+
 $$
-\delta_k(x)= -\tfrac12\log|\Sigma_k|
--\tfrac12(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)+\log\pi_k.
+f_k(x)=\frac{\exp[-\frac12(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)]}
+{(2\pi)^{p/2}|\Sigma_k|^{1/2}}.
 $$
 
-- A log-posterior é $\delta_k(x)+C(x)$, com $C(x)$ comum às classes.
-- Sob perda 0–1, escolhemos a classe de maior $\delta_k(x)$.
-- O termo quadrático é a distância de Mahalanobis **ao quadrado**.
-- Uma $\Sigma$ comum cancela os termos quadráticos na comparação. A fronteira da LDA é linear.
+Sob perda 0–1, escolhemos a classe de maior probabilidade a posteriori.
 
-## O custo de estimar covariâncias separadas
+## Função discriminante quadrática
 
-| Modelo | Parâmetros de covariância no total | Total com duas classes |
-|:--|--:|--:|
-| QDA | $Kp(p+1)/2$ | $p^2+3p+1$ |
-| LDA | $p(p+1)/2$ | $p(p+1)/2+2p+1$ |
-| Naive Bayes gaussiano | $Kp$ | $4p+1$ |
+$$
+\begin{aligned}
+\delta_k(x)&=-\tfrac12\log|\Sigma_k|
+-\tfrac12(x-\mu_k)^\top\Sigma_k^{-1}(x-\mu_k)+\log\pi_k,\\
+\hat y(x)&=\arg\max_k\delta_k(x).
+\end{aligned}
+$$
 
-Os totais incluem médias e probabilidades a priori. Com $n_k\le p$, ou com colinearidade dentro da classe, a covariância amostral é singular. A análise discriminante regularizada é uma alternativa (Friedman, 1989).
+- $\log P(Y=k\mid X=x)=\delta_k(x)+C(x)$, com $C(x)$ comum às classes.
+- A forma quadrática é a distância de Mahalanobis **ao quadrado**.
+- A igualdade $\delta_k(x)=\delta_\ell(x)$ descreve uma superfície quadrática.
+- Com covariância comum, os termos quadráticos se cancelam e obtemos a LDA.
+- Sob normalidade por classe, covariâncias diagonais dão o Naive Bayes gaussiano.
 
-## Quatro cenários e o mesmo protocolo de comparação
+## Estimação e número de parâmetros
+
+$\hat\pi_k=n_k/n$, $\quad\hat\mu_k=\bar x_k$, $\quad\hat\Sigma_k=$ covariância amostral da classe $k$.
+
+```{r}
+#| label: tbl-param
+n_parametros(c(2, 7, 10, 30)) |>
+  knitr::kable(col.names = c("$p$ (preditores)", "QDA", "LDA", "Naive Bayes"),
+               align = "cccc")
+```
+
+- Parâmetros com $K=2$ classes: QDA cresce com $p^2$; Naive Bayes, com $p$.
+- Com $n_k\le p$ ou colinearidade na classe, $\hat\Sigma_k$ é singular. A regularização é uma alternativa (Friedman, 1989).
+
+# Dados e métodos comparados
+
+## Quatro cenários simulados
 
 ```{r}
 #| results: asis
 g <- bind_rows(dados, .id = "cenario") |>
   mutate(cenario = factor(cenario, levels = names(cenarios))) |>
-  ggplot(aes(x1,x2, colour = classe)) + geom_point(size = .8, alpha = .65) +
-  facet_wrap(~cenario, scales = "free", nrow = 1, labeller = label_wrap_gen(21)) +
-  scale_colour_manual(values = cores) + scale_x_continuous(n.breaks = 3) +
-  scale_y_continuous(n.breaks = 3) + theme_minimal() +
-  theme(legend.position = "bottom", panel.spacing.x = grid::unit(.85,"lines"))
-fig(g, "cenarios", 12, 3.2, .39)
+  ggplot(aes(x1, x2, colour = classe)) +
+  geom_point(size = 0.9, alpha = 0.8) +
+  scale_colour_manual(values = cores) +
+  facet_wrap(~ cenario, scales = "free", nrow = 1,
+             labeller = label_wrap_gen(width = 18)) +
+  labs(colour = "Classe", x = NULL, y = NULL) + tema + tamanho
+fig_gg(g, "cenarios", w = 13, ht = 3.6, h = 0.62)
 ```
 
-- **Simulação.** 20 repetições, 300 observações de treino e 3.000 de teste independente por cenário. Classes balanceadas.
-- **Métodos.** QDA, LDA, Naive Bayes gaussiano, k-NN e SVM radial. O k-NN serve de referência vista na disciplina. Para k-NN e SVM, seleção em 5 dobras estratificadas no treino. A escala é estimada em cada dobra.
-- As figuras usam 400 pontos de uma amostra separada. B é a classe positiva.
+<small>400 observações por cenário, classes balanceadas. Elipses com covariâncias diferentes. Círculos concêntricos. Espirais. Duas normais com a mesma $\Sigma$.</small>
 
-## A correlação por classe muda a fronteira
+## Métodos comparados e métricas
+
+| Método | Fronteira | Hiperparâmetros (validação cruzada no treino) |
+|:--|:--|:--|
+| **QDA** | quadrática | nenhum |
+| **LDA** | linear | nenhum |
+| **Naive Bayes gaussiano** | quadrática, eixos alinhados | nenhum |
+| **k-NN** | local, irregular | $k$ em 5 dobras estratificadas |
+| **SVM radial** | não linear flexível | $\gamma$ e $C$ em 5 dobras estratificadas |
+
+- **Métricas (teste):** acurácia, sensibilidade, especificidade e acurácia balanceada.
+- **Custo:** busca, ajuste final e predição.
+- k-NN e SVM usam a escala estimada dentro de cada dobra.
+
+# Fronteiras de decisão
+
+## Elipses: covariâncias diferentes
 
 ```{r}
 #| results: asis
-fig(graf(malhas$elipses, dados[[1]]), "fr_elipses", 12.5, 3.4, .57)
+g <- plot_malha(malhas$elipses, dados[[1]]) + tamanho
+fig_gg(g, "fr_elipses", w = 13, ht = 3.9, h = 0.59)
 ```
 
-Nas elipses, as correlações são $+0{,}8$ e $-0{,}8$. A QDA incorpora esse contraste. Na LDA, a covariância é compartilhada. No Naive Bayes gaussiano, os termos de interação ficam fora do escore.
+<small>As correlações são +0,8 e −0,8. A QDA representa essa diferença na fronteira.</small>
 
-## Círculos e espiral testam limites diferentes
+## Círculos concêntricos
 
 ```{r}
 #| results: asis
-fig(graf(malhas$circulos, dados[[2]]), "fr_circulos", 12.5, 3.1, .27)
-fig(graf(malhas$espiral, dados[[3]]), "fr_espiral", 12.5, 3.1, .27)
+g <- plot_malha(malhas$circulos, dados[[2]]) + tamanho
+fig_gg(g, "fr_circulos", w = 13, ht = 3.9, h = 0.59)
 ```
 
-\small
-**Círculos.** A escala radial distingue as classes. As coordenadas são descorrelacionadas e dependentes.
+<small>Em população, a diferença de escala radial produz uma fronteira circular. As coordenadas são descorrelacionadas e dependentes.</small>
 
-**Espiral.** Médias opostas e covariâncias iguais dão separação parcial. k-NN e SVM acompanham os braços.
-
-## A QDA se aproxima da regra de Bayes nas elipses
-
-```{r}
-sim_tab |> select(cenario, metodo, media) |>
-  mutate(media = pc(media)) |> pivot_wider(names_from = metodo, values_from = media) |>
-  left_join(mutate(ev$bayes, cenario = factor(cenario, levels = names(cenarios)),
-                   Bayes = if_else(is.na(acuracia), "—", pc(acuracia))) |>
-              select(cenario, Bayes), by = "cenario") |>
-  select(cenario, all_of(metodos_padrao), Bayes) |>
-  tab(c("Cenário", "QDA", "LDA", "NB", "k-NN", "SVM", "Bayes"))
-```
-
-\small
-Acurácia média em teste, em %. Bayes usa o gerador conhecido. Monte Carlo nas elipses, integração nos círculos e fórmula normal no cenário comum.
-
-- **Elipses.** QDA − LDA de `r fmt(sim_dif$diferenca[1])`r pp. IC 95% de `r fmt(sim_dif$inferior[1])`r a `r fmt(sim_dif$superior[1])`r pp entre repetições.
-- **Círculos.** A QDA classifica bem apesar de o gerador ser não gaussiano. A sensibilidade supera a especificidade.
-- **Espiral.** A QDA e o NB captam separação parcial. k-NN e SVM chegam perto de 100%.
-
-## Com covariância comum, o custo aparece com mais preditores
+## Espiral
 
 ```{r}
 #| results: asis
-g <- ggplot(reg_dif, aes(p, diferenca, group = factor(n), colour = factor(n))) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey45") +
-  geom_pointrange(aes(ymin = inferior, ymax = superior), position = position_dodge(.8)) +
-  geom_line(position = position_dodge(.8)) + scale_x_continuous(breaks = c(2,10,30)) +
-  scale_colour_manual(values = c("#A44D23", "#155E63")) +
-  labs(x = "Número de preditores", y = "QDA − LDA (pp)", colour = "Treino (n)") +
-  theme_minimal(base_size = 13) + theme(legend.position = "bottom")
-fig(g, "regime", 7.8, 3.7, .56)
+g <- plot_malha(malhas$espiral, dados[[3]]) + tamanho
+fig_gg(g, "fr_espiral", w = 13, ht = 3.9, h = 0.59)
 ```
 
-\small
-40 repetições por configuração. Os dois primeiros preditores mantêm o sinal do cenário de covariância comum. Os demais são ruído normal independente. Pontos e barras mostram médias e ICs de 95% para as diferenças pareadas.
+<small>A rotação de 180° gera médias opostas e preserva a covariância populacional. A QDA capta separação parcial. k-NN e SVM acompanham os braços.</small>
 
-## Pima é um benchmark na partição do MASS
-
-- 532 registros completos após retirar a variável de insulina. Mulheres de ascendência Pima, com pelo menos 21 anos, da região de Phoenix.
-- Treino original com **200** pessoas. Teste com **332**, incluindo **109 positivas**. Rótulo definido pelo critério da OMS documentado no MASS.
-- Sete preditores. A glicose vem de um teste oral. O objetivo é classificar o rótulo disponível na base.
-- Amostras de treino por classe apresentam assimetria e diferenças descritivas de covariância. Isso motiva a comparação preditiva com a LDA. Fonte. Venables e Ripley (2002) e documentação de MASS.
-
-## Pima tem diferenças pequenas entre os modelos
+## Mesma covariância
 
 ```{r}
-pima$metricas |> mutate(across(-metodo, pc)) |>
-  tab(c("Método", "Acurácia", "Ac. balanceada", "Sensibilidade", "Especificidade"))
+#| results: asis
+g <- plot_malha(malhas$mesma_cov, dados[[4]]) + tamanho
+fig_gg(g, "fr_mesma_cov", w = 13, ht = 3.9, h = 0.59)
 ```
 
-\small
-Métricas em % na partição original. QDA − LDA em acurácia balanceada foi `r pc(qda_d$dif)`r pp. IC 95% pareado de `r pc(qda_d$inferior)`r a `r pc(qda_d$superior)`r pp, condicionado aos modelos ajustados.
+<small>QDA e LDA tiveram acurácia próxima com dois preditores. Com covariância comum, estimar matrizes separadas pode custar precisão à medida que aumenta o número de preditores.</small>
 
-A QDA identificou `r sum(pima$pred$metodo=="QDA" & pima$pred$real=="Yes" & pima$pred$pred=="Yes")`r de 109 positivos. Usar o limiar ilustrativo de 0,35 elevou a sensibilidade para `r pc(qda_b$sens35)`% e reduziu a especificidade para `r pc(qda_b$espec35)`%. O limiar requer validação para qualquer uso aplicado.
+# Desempenho
 
-## A busca da SVM domina o tempo de ajuste
+## Simulados: acurácia
 
 ```{r}
-tempos |> filter(n == 500) |> group_by(metodo) |>
+#| label: tbl-sim-acc
+sim |>
+  group_by(cenario, metodo) |>
+  summarise(acuracia = paste0(fmt(100 * mean(acuracia)), " (",
+                             fmt(100 * sd(acuracia)), ")"), .groups = "drop") |>
+  pivot_wider(names_from = metodo, values_from = acuracia) |>
+  virgula() |>
+  select(cenario, all_of(metodos_padrao)) |>
+  knitr::kable(col.names = c("Cenário", rotulos), align = "lccccc")
+```
+
+<small>Acurácia de teste em % (média e desvio-padrão de 20 repetições). Treino com 300 observações e teste independente com 3.000.</small>
+
+## Simulados: sensibilidade / especificidade
+
+```{r}
+#| label: tbl-sim-se
+sim |>
+  group_by(cenario, metodo) |>
+  summarise(v = paste(fmt(100 * mean(sensibilidade)), "/", fmt(100 * mean(especificidade))),
+            .groups = "drop") |>
+  pivot_wider(names_from = metodo, values_from = v) |>
+  select(cenario, all_of(metodos_padrao)) |>
+  knitr::kable(col.names = c("Cenário", rotulos), align = "lccccc")
+```
+
+<small>Média de 20 repetições, em % (sensibilidade / especificidade). A classe B é positiva.</small>
+<!-- Valores muito diferentes indicam viés para uma das classes -->
+
+# Base real: Pima Indians Diabetes
+
+## Dados reais: Pima
+
+| Item | Valor |
+|:--------------------|:----------------------------|
+| Fonte | Pacote **MASS** (R): `Pima.tr` e `Pima.te` |
+| Origem | NIDDK (EUA); mulheres de ascendência Pima, $\ge$ 21 anos, Arizona |
+| Recorte | 532 registros completos após excluir a variável insulina |
+| Treino / teste | `r nrow(pima_tr)` / `r nrow(pima_te)` observações |
+| Resposta | diabetes (*Yes* / *No*); classe positiva: *Yes* |
+| Prevalência | `r round(100 * mean(pima_tr$classe == "Yes"))`% no treino e `r round(100 * mean(pima_te$classe == "Yes"))`% no teste |
+| Preditores (7) | gestações, glicose, pressão, dobra cutânea, IMC, pedigree, idade |
+
+<!-- - Classes **desbalanceadas:** a acurácia sozinha favorece quem acerta a classe maior. -->
+<!-- - Por isso usamos também sensibilidade, especificidade e acurácia balanceada. -->
+
+## Pima: desempenho no teste
+
+```{r}
+#| label: tbl-pima
+pima_res |>
+  select(-starts_with("tempo")) |>
+  mutate(across(-metodo, ~ sprintf("%.1f%%", 100 * .x))) |>
+  virgula() |>
+  knitr::kable(col.names = c("Método", "Acurácia", "Acur. balanceada",
+                             "Sensibilidade", "Especificidade"),
+               align = "lcccc")
+```
+
+<small>A QDA identificou 62 dos 109 positivos. Em acurácia balanceada, QDA menos LDA foi `r fmt(100 * dif_pima$dif)` pp (IC 95% pareado de `r fmt(100 * dif_pima$inferior)` a `r fmt(100 * dif_pima$superior)` pp). O intervalo inclui zero nesta partição.</small>
+
+## Pima: fronteiras em glicose × IMC
+
+```{r}
+#| results: asis
+pima_2d <- pima_tr |> transmute(x1 = glu, x2 = bmi, classe = classe)
+g <- plot_malha(malhas$pima, pima_2d, equal = FALSE) + labs(x = "Glicose", y = "IMC") + tamanho
+fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.60)
+```
+
+<small>Ajuste separado com glicose e IMC. A tabela anterior usa os sete preditores.</small>
+<!-- (os modelos da tabela anterior usam os 7) -->
+
+
+# Custo computacional
+
+## Tempo de ajuste e de predição
+
+```{r}
+#| label: tbl-tempo
+res_custo |>
+  filter(n == 500) |> group_by(metodo) |>
   summarise(across(c(fluxo_ms, ajuste_ms, pred_ms), median), .groups = "drop") |>
-  mutate(across(-metodo, ~fmt(.x, 2))) |>
-  tab(c("Método", "Busca + ajuste", "Ajuste final", "Predição"))
+  mutate(across(-metodo, ~ formatC(.x, digits = 2, format = "f", decimal.mark = ","))) |>
+  knitr::kable(col.names = c("Método", "Busca + ajuste (ms)", "Ajuste final (ms)",
+                             "Predição (ms)"), align = "lccc")
 ```
 
-\small
-Milissegundos por chamada. Medianas de três lotes. Treino com 500 observações e predição de 2.000. Windows, `r paste0("R ", meta$sessao$R.version$major, ".", meta$sessao$R.version$minor)`. Cada lote acumula pelo menos 0,20 s após aquecimento.
+<small>Medianas em lotes cronometrados após aquecimento. Elipses com treino de 500 e predição de 2.000 observações. Tempos medidos em Windows com R 4.6.0.</small>
 
-A etapa de predição da QDA usa as covariâncias já estimadas. O k-NN consulta as observações de treino.
+- **QDA, LDA e NB:** ajuste em forma fechada.
+- **k-NN:** a predição consulta os dados de treino.
+- **SVM radial:** a busca de hiperparâmetros concentrou o tempo medido.
 
-## Quando a flexibilidade da QDA compensa?
+# Análise crítica
 
-- **Covariâncias distintas e estrutura aproximadamente gaussiana.** Nas elipses, a QDA aproveitou a correlação por classe e ficou próxima da regra de Bayes.
-- **Covariância comum e muitos preditores.** A LDA usa menos parâmetros. No experimento de regime, a diferença cresceu quando adicionamos ruído e reduzimos o tamanho do treino.
-- **Geometria complexa.** A QDA se adaptou aos círculos. Na espiral, k-NN e SVM radial captaram a forma dos braços com maior acurácia.
-- **Pima.** As diferenças são incertas na partição estudada. A sensibilidade e a especificidade expõem as escolhas de limiar que a acurácia resume.
+## Pontos fortes e limitações
 
-## Apêndice · Geradores e seleção de hiperparâmetros
+:::: {.columns}
+::: {.column width="50%"}
+**Pontos fortes**
 
-\small
+- Ajuste em forma fechada e sem hiperparâmetros.
+- Calcula probabilidades a posteriori.
+- Nas elipses, a covariância por classe ajudou a QDA a superar a LDA e o Naive Bayes gaussiano.
+:::
+::: {.column width="50%"}
+**Limitações**
 
-| Cenário | Geração de $x_1,x_2$ por classe |
-|:--|:--|
-| Elipses | Médias $(0,0)$, $(1{,}5,0)$, variâncias unitárias, correlações $+0{,}8$, $-0{,}8$ |
-| Círculos | Ângulo uniforme. Raios assinados $N(1,0{,}4^2)$ e $N(3,0{,}5^2)$ |
-| Espiral | $t(\cos t,\sin t)$, $t$ uniforme de $0{,}3\pi$ a $3\pi$, ruído normal com DP $0{,}4$, segunda classe rotacionada em 180° |
-| Covariância comum | Médias $(0,0)$, $(2,1)$, variâncias unitárias e correlação $0{,}5$ |
+- Com covariância comum, 30 preditores e treino de 100, a QDA ficou `r fmt(abs(filter(reg, p == 30, n == 100)$diferenca))` pp abaixo da LDA.
+- A fronteira quadrática captou somente parte da separação na espiral.
+:::
+::::
 
-**Seleção em 5 dobras.** $k\in\{3,5,7,11,15,21\}$. Na SVM, $C\in\{1,10,100\}$ e $\gamma\in 2^{\{-2,\dots,3\}}/p$. O critério é acurácia nos simulados e acurácia balanceada em Pima.
+# Conclusão
 
-## Apêndice · Erros por classe nas simulações
+## Principais conclusões
 
-```{r}
-sim |> filter(metodo == "QDA") |> group_by(cenario) |>
-  summarise(sens = pc(mean(sensibilidade)), espec = pc(mean(especificidade)),
-            dp = pc(sd(acuracia)), .groups = "drop") |>
-  left_join(select(contrastes(sim, "cenario", "k-NN"), cenario, diferenca, ep), by = "cenario") |>
-  mutate(across(c(diferenca, ep), fmt)) |>
-  tab(c("Cenário", "Sens. (%)", "Espec. (%)", "DP (pp)", "QDA − k-NN (pp)", "EP (pp)"))
-```
-
-`DP` é o desvio-padrão da acurácia da QDA entre as repetições. `EP` é o erro-padrão da diferença pareada.
-
-## Apêndice · Sensibilidade a valores extremos
-
-```{r}
-ev$outliers |> select(metodo, rep, treino, acuracia) |>
-  pivot_wider(names_from = treino, values_from = acuracia) |>
-  group_by(metodo) |>
-  summarise(media_limpo = pc(mean(limpo)), media_contaminado = pc(mean(contaminado)),
-            dif = pc(mean(contaminado - limpo)), .groups = "drop") |>
-  tab(c("Método", "Treino limpo (%)", "Treino contaminado (%)", "Diferença (pp)"))
-```
-
-Nas elipses, oito pontos da classe A receberam ruído de desvio-padrão 8 no treino. Em cada uma das 40 repetições, o teste limpo foi o mesmo para os dois ajustes.
-
-## Apêndice · Fronteiras com covariância comum
-
-```{r}
-#| results: asis
-fig(graf(malhas$mesma_cov, dados[[4]]), "fr_mesma_cov", 12.5, 3.4, .62)
-```
-
-A covariância populacional é igual nas duas classes. As estimativas separadas podem produzir curvatura amostral adicional.
-
-## Apêndice · Pima com dois preditores
-
-```{r}
-#| results: asis
-pt <- MASS::Pima.tr |> transmute(x1 = glu, x2 = bmi, classe = type)
-fig(graf(malhas$pima, pt, FALSE) + labs(x = "Glicose", y = "IMC"),
-    "fr_pima", 12.5, 3.4, .62)
-```
-
-Cada fronteira é um novo ajuste usando somente glicose e IMC. As métricas principais usam sete preditores.
-
-## Apêndice · Pima em validação cruzada e sem glicose
-
-```{r}
-cv <- pima$cv |> group_by(rep, metodo) |>
-  group_modify(~ tibble::as_tibble_row(metricas(.x$pred, .x$real))) |> ungroup() |>
-  group_by(metodo) |> summarise(cv = pc(mean(acuracia_bal)), .groups = "drop")
-pima$sem_glicose |> select(metodo, acuracia_bal) |> mutate(sem = pc(acuracia_bal)) |>
-  left_join(cv, by = "metodo") |> select(metodo, cv, sem) |>
-  tab(c("Método", "CV com 7 preditores", "Teste original sem glicose"))
-```
-
-\small
-Acurácia balanceada em %. Três repetições externas de 5 dobras em 532 pessoas, com busca interna para k-NN e SVM. O resultado sem glicose é uma análise de sensibilidade na partição original. Os dois protocolos usam conjuntos de treino diferentes.
-
-## Apêndice · Matrizes de confusão em Pima
-
-```{r}
-pima$pred |> group_by(metodo) |>
-  summarise(VP = sum(real == "Yes" & pred == "Yes"),
-            FN = sum(real == "Yes" & pred == "No"),
-            VN = sum(real == "No" & pred == "No"),
-            FP = sum(real == "No" & pred == "Yes"), .groups = "drop") |>
-  tab(c("Método", "VP", "FN", "VN", "FP"))
-```
-
-Contagens da partição original. A classe positiva é Yes.
-
-## Apêndice · Probabilidades e diagnóstico em Pima
-
-```{r}
-pima$probabilidades |> select(metodo, auc, brier, logloss) |>
-  mutate(across(-metodo, ~fmt(.x, 3))) |> tab(c("Método", "AUC", "Brier", "Log-loss"))
-```
-
-\small
-Diagnóstico no treino. Assimetria padronizada do pedigree foi `r fmt(pima$diagnostico$No$assimetria["ped"])`r em No e `r fmt(pima$diagnostico$Yes$assimetria["ped"])`r em Yes. A correlação entre idade e gestações foi `r fmt(pima$diagnostico$No$cor["age","npreg"],2)`r e `r fmt(pima$diagnostico$Yes$cor["age","npreg"],2)`, respectivamente.
-
-O percentil 99 da distância quadrática no treino foi `r fmt(pima$diagnostico$No$quantis[3])` em No e `r fmt(pima$diagnostico$Yes$quantis[3])` em Yes. A referência gaussiana aproximada é `r fmt(qchisq(.99, 7))`. Os valores de AUC, Brier e log-loss avaliam os escores na partição de teste.
-
-## Apêndice · Tempo por tamanho de treino
-
-```{r}
-#| results: asis
-g <- tempos |> group_by(n, metodo) |>
-  summarise(across(c(fluxo_ms, ajuste_ms, pred_ms), median), .groups = "drop") |>
-  pivot_longer(c(fluxo_ms, ajuste_ms, pred_ms), names_to = "etapa", values_to = "ms") |>
-  mutate(etapa = factor(etapa, levels = c("fluxo_ms","ajuste_ms","pred_ms"),
-                        labels = c("Busca + ajuste","Ajuste final","Predição"))) |>
-  ggplot(aes(n, ms, colour = metodo)) + geom_line() + geom_point() +
-  facet_wrap(~ etapa, nrow = 1) + scale_y_log10() +
-  scale_x_continuous(breaks = c(200, 500, 1000)) +
-  labs(x = "Tamanho do treino", y = "Milissegundos (escala log)", colour = NULL) +
-  theme_minimal(base_size = 12) + theme(legend.position = "bottom")
-fig(g, "custo_n", 10.5, 3.4, .62)
-```
-
-\small
-Elipses, três repetições por tamanho e 2.000 observações na predição. Os tempos dependem da máquina, das implementações e das grades.
+1. **Elipses:** a covariância por classe trouxe ganho de acurácia.
+2. **Círculos e espiral:** a QDA representou bem a separação radial. Na espiral, k-NN e SVM acompanharam melhor os braços.
+3. **Covariância comum:** a LDA ganhou vantagem com mais preditores de ruído e menos dados de treino.
+4. **Pima:** a sensibilidade de 56,9% da QDA mostra a importância de analisar os erros por classe.
 
 ## Referências
 
-- James, G. et al. *An Introduction to Statistical Learning with Applications in R*. 2ª ed., Springer, 2021. Cap. 4.
-- Hastie, T., Tibshirani, R. e Friedman, J. *The Elements of Statistical Learning*. 2ª ed., Springer, 2009. Cap. 4.
-- Friedman, J. H. Regularized Discriminant Analysis. *Journal of the American Statistical Association*, 84(405), 165–175, 1989.
-- Venables, W. N. e Ripley, B. D. *Modern Applied Statistics with S*. 4ª ed., Springer, 2002. Documentação \texttt{MASS::Pima.tr}.
-- Smith, J. W. et al. Using the ADAP learning algorithm to forecast the onset of diabetes mellitus. *Proceedings of the Symposium on Computer Applications in Medical Care*, 261–265, 1988.
+- James, Witten, Hastie, Tibshirani. *An Introduction to Statistical Learning with Applications in R*. 2. ed., 2021 (cap. 4).
+- Hastie, Tibshirani, Friedman. *The Elements of Statistical Learning*. 2. ed., 2009 (cap. 4).
+- Friedman, J. H. Regularized Discriminant Analysis. *JASA*, 84(405), 1989.
+- Venables, Ripley. *Modern Applied Statistics with S*. 4. ed., 2002 (pacote MASS; base Pima).
+- Smith et al. Using the ADAP learning algorithm to forecast the onset of diabetes mellitus. *Proc. Symp. Computer Applications and Medical Care*, 1988.

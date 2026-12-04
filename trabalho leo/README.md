@@ -1,6 +1,6 @@
 # Seminário de QDA
 
-Versão de Leonardo Eizo Sakai revisada para o seminário de Aprendizado Supervisionado da UFPR. Os slides principais vão até a conclusão. O apêndice reúne detalhes para consulta após o vídeo.
+Versão de Leonardo Eizo Sakai revisada para o seminário de Aprendizado Supervisionado da UFPR. O PDF acompanha o vídeo. Os detalhes complementares estão no código e nos resultados.
 
 - [Slides em PDF](slides_qda.pdf)
 - [Fonte Quarto](slides_qda.qmd)
