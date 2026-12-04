@@ -2,12 +2,10 @@
 title: "Quadratic Discriminant Analysis (QDA)"
 subtitle: "Fronteiras quadráticas em aprendizado supervisionado"
 author:
-  - "J. V. P. Gonçalves"
-  - "L. E. Sakai"
-  - "V. L. Santana"
+  - "João Victor Pietchaki Gonçalves"
+  - "Leonardo Eizo Sakai"
+  - "Vinicius de Lima Santana"
 institute: "CE316 — Aprendizado Supervisionado · UFPR"
-date: today
-date-format: "DD/MM/YYYY"
 lang: pt-BR
 
 format:
@@ -55,7 +53,7 @@ format:
             \usebeamerfont{title in head/foot}\insertshorttitle
           \end{beamercolorbox}%
           \begin{beamercolorbox}[wd=.25\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
-            \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1.5em}\insertframenumber{} / \inserttotalframenumber\hspace*{1ex}%
+            \usebeamerfont{date in head/foot}\insertframenumber{} / \inserttotalframenumber\hspace*{1ex}%
           \end{beamercolorbox}}%
         \vskip0pt%
       }
@@ -113,6 +111,22 @@ tema <- theme_bw(base_size = 12) +
 tamanho <- theme(text = element_text(size = 17),
                  strip.background = element_rect(fill = LIGHT),
                  legend.position = "bottom")
+
+# Separe método e acurácia para dar margem aos rótulos nas facetas estreitas.
+tema_fronteiras <- tamanho +
+  theme(strip.text = element_text(size = 14, lineheight = 1.08,
+                                  margin = margin(t = 4, r = 3, b = 4, l = 3)),
+        axis.title.x = element_text(margin = margin(t = 6)),
+        legend.box.spacing = grid::unit(5, "pt"))
+
+fronteira_slide <- function(malha, dados, equal = TRUE) {
+  rotulo_metodo <- function(rotulos) {
+    sub(" (acc. treino", "\n(acc. treino", rotulos, fixed = TRUE)
+  }
+  plot_malha(malha, dados, equal = equal) +
+    facet_wrap(~metodo, nrow = 1, labeller = labeller(metodo = rotulo_metodo)) +
+    tema_fronteiras
+}
 
 # Vírgula decimal nas tabelas (sprintf usa ponto)
 virgula <- function(d) {
@@ -195,7 +209,6 @@ $$
 $\hat\pi_k=n_k/n$, $\quad\hat\mu_k=\bar x_k$, $\quad\hat\Sigma_k=$ covariância amostral da classe $k$.
 
 ```{r}
-#| label: tbl-param
 n_parametros(c(2, 7, 20, 50)) |>
   knitr::kable(col.names = c("$p$ (preditores)", "QDA", "LDA", "Naive Bayes"),
                align = "cccc")
@@ -241,7 +254,7 @@ fig_gg(g, "cenarios", w = 13, ht = 3.6, h = 0.62)
 
 ```{r}
 #| results: asis
-g <- plot_malha(malhas$elipses, dados[[1]]) + tamanho
+g <- fronteira_slide(malhas$elipses, dados[[1]])
 fig_gg(g, "fr_elipses", w = 13, ht = 3.9, h = 0.66)
 ```
 
@@ -251,7 +264,7 @@ fig_gg(g, "fr_elipses", w = 13, ht = 3.9, h = 0.66)
 
 ```{r}
 #| results: asis
-g <- plot_malha(malhas$circulos, dados[[2]]) + tamanho
+g <- fronteira_slide(malhas$circulos, dados[[2]])
 fig_gg(g, "fr_circulos", w = 13, ht = 3.9, h = 0.66)
 ```
 
@@ -261,8 +274,10 @@ fig_gg(g, "fr_circulos", w = 13, ht = 3.9, h = 0.66)
 
 ```{r}
 #| results: asis
-g <- plot_malha(malhas$espiral, dados[[3]]) + tamanho
-fig_gg(g, "fr_espiral", w = 13, ht = 3.9, h = 0.66)
+g <- fronteira_slide(malhas$espiral, dados[[3]]) +
+  scale_x_continuous(breaks = c(-5, 0, 5)) +
+  theme(panel.spacing.x = grid::unit(12, "pt"))
+fig_gg(g, "fr_espiral", w = 13, ht = 4.2, h = 0.70)
 ```
 
 <small>As duas classes têm praticamente a mesma média e a mesma covariância (uma é a outra rotacionada em 180°): QDA e Naive Bayes não têm informação para separá-las. k-NN e SVM radial usam informação local.</small>
@@ -271,7 +286,7 @@ fig_gg(g, "fr_espiral", w = 13, ht = 3.9, h = 0.66)
 
 ```{r}
 #| results: asis
-g <- plot_malha(malhas$mesma_cov, dados[[4]]) + tamanho
+g <- fronteira_slide(malhas$mesma_cov, dados[[4]])
 fig_gg(g, "fr_mesma_cov", w = 13, ht = 3.9, h = 0.66)
 ```
 
@@ -282,7 +297,6 @@ fig_gg(g, "fr_mesma_cov", w = 13, ht = 3.9, h = 0.66)
 ## Simulados: acurácia
 
 ```{r}
-#| label: tbl-sim-acc
 resumir_metricas(sim, por = c("cenario", "metodo")) |>
   select(cenario, metodo, acuracia) |>
   pivot_wider(names_from = metodo, values_from = acuracia) |>
@@ -295,7 +309,6 @@ resumir_metricas(sim, por = c("cenario", "metodo")) |>
 ## Simulados: sensibilidade / especificidade
 
 ```{r}
-#| label: tbl-sim-se
 sim |>
   group_by(cenario, metodo) |>
   summarise(v = sprintf("%.0f / %.0f", 100 * mean(sensibilidade),
@@ -327,7 +340,6 @@ sim |>
 ## Pima: desempenho no teste
 
 ```{r}
-#| label: tbl-pima
 pima_res |>
   select(-starts_with("tempo")) |>
   mutate(across(-metodo, ~ sprintf("%.1f%%", 100 * .x))) |>
@@ -346,7 +358,8 @@ pima_res |>
 ```{r}
 #| results: asis
 pima_2d <- pima_tr |> transmute(x1 = glu, x2 = bmi, classe = classe)
-g <- plot_malha(malhas$pima, pima_2d, equal = FALSE) + labs(x = "Glicose", y = "IMC") + tamanho
+g <- fronteira_slide(malhas$pima, pima_2d, equal = FALSE) +
+  labs(x = "Glicose", y = "IMC")
 fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.7)
 ```
 
@@ -359,7 +372,6 @@ fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.7)
 ## Tempo de ajuste e de predição
 
 ```{r}
-#| label: tbl-tempo
 resumir_tempos(sim, por = "metodo") |>
   virgula() |>
   knitr::kable(col.names = c("Método", "Ajuste (ms)", "Predição (ms)"),
@@ -396,14 +408,13 @@ resumir_tempos(sim, por = "metodo") |>
 - Ótima com normais de covariâncias distintas.
 - Captura a **correlação entre preditores**.
 - Classifica mais de duas classes naturalmente.
-- Não tem parâmetros a serem tunados.
 :::
 ::: {.column width="50%"}
 **Limitações**
 
 - Muitos parâmetros ($\approx Kp^2/2$): alta variância se $n$ é pequeno ou $p$ é grande.
 - Sensível a não normalidade e a outliers.
-- Só usa médias e covariâncias (falha na espiral).
+- Descreve cada classe pela média e pela covariância.
 - Fronteiras restritas a cônicas.
 :::
 ::::
@@ -414,8 +425,8 @@ resumir_tempos(sim, por = "metodo") |>
 
 1. **Modelo:** a QDA permite uma covariância por classe e gera fronteiras quadráticas, com ajuste em forma fechada.
 2. **Quando funciona:** classes aproximadamente normais, covariâncias distintas.
-3. **Quando falha:** estrutura mais complexas em que não aparece em média e covariância.
-4. **Comparado ao Naive Bayes:** mais flexível, ao custo de mais parâmetros.
+3. **Quando falha:** pode ter desempenho ruim com classes multimodais, fronteiras complexas como a espiral ou outliers que distorcem médias e covariâncias.
+4. **Comparações:** mais flexível que o Naive Bayes por modelar correlações. Nos simulados, teve menor custo total de ajuste e predição que k-NN e SVM radial.
 
 <!-- > com $n$ pequeno ou $p$ grande, considerar versões regularizadas (RDA) ou métodos não paramétricos. -->
 
@@ -449,7 +460,7 @@ resumir_tempos(sim, por = "metodo") |>
 
 <!-- <small>$n$: observações de treino; $p$: preditores; $K$: classes; $n_{sv}$: vetores de suporte.</small> -->
 
-## A4. Referências
+## Referências
 
 - James, Witten, Hastie, Tibshirani. *An Introduction to Statistical Learning with Applications in R*. 2. ed., 2021 (cap. 4).
 - Hastie, Tibshirani, Friedman. *The Elements of Statistical Learning*. 2. ed., 2009 (cap. 4).
