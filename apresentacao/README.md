@@ -19,6 +19,6 @@ Na abertura, expliquem como os três contribuíram para o desenvolvimento e para
 
 Ao explicar a regra de decisão, lembrar que a QDA usa uma matriz invertível por classe. Em círculos concêntricos, até um modelo com covariâncias diagonais pode separar as classes pelo raio. Na Pima, mencionar que a glicose pertence ao contexto diagnóstico e que a cronologia da medição e do rótulo não está estabelecida nesta base. O intervalo usa apenas a reamostragem dos casos de teste, com os modelos já ajustados.
 
-O [material complementar](../resultados/) reúne os resultados com prioris iguais, sem glicose, com diferentes partições e sob regularização. O contraste principal do vídeo usa as configurações originais. Identifiquem na narração qual comparador foi estudado em aula, conforme o enunciado.
+O [material complementar](../resultados/) reúne os resultados com prioris iguais, sem glicose, com diferentes partições e sob regularização. O contraste principal do vídeo usa as configurações originais. A QDA é o método novo do seminário. Usamos a LDA como referência direta para comparar o efeito de estimar uma covariância por classe. No slide 6, indiquem que KNN, Naive Bayes gaussiano e SVM com kernel são os métodos estudados em aula que entram na comparação.
 
 Para gerar o PDF, execute `quarto render apresentacao/slides_qda.qmd` da raiz do repositório.
