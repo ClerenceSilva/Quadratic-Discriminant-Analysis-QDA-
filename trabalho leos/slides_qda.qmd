@@ -391,10 +391,12 @@ resumir_tempos(sim, por = "metodo") |>
                align = "lcc")
 ```
 
-<small>Mediana e intervalo interquartil. Simulados com 300 observações no treino e 3.000 no teste.</small>
+<small>Mediana (intervalo interquartil) nos simulados: treino com 300 observações, predição de 3.000. Operações rápidas foram medidas em lotes.</small>
 
-- O ajuste de k-NN e SVM inclui a busca de hiperparâmetros.
-- Operações rápidas foram medidas em lotes. Os tempos dependem da máquina e do protocolo.
+- **QDA e Naive Bayes:** ajuste em forma fechada. A predição não depende de $n$, o tamanho do treino.
+- **k-NN:** com $k$ fixo, o ajuste é simples, mas o custo da predição cresce com $n$.
+- **SVM radial:** ajuste mais caro neste experimento, incluindo a escolha de $\gamma$ e $C$.
+- O ajuste de k-NN e SVM **inclui** a escolha de hiperparâmetros.
 
 # Análise crítica
 
