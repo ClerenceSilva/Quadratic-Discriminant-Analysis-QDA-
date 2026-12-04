@@ -5,7 +5,7 @@ Vinicius de Lima Santana, João Victor Pietchaki Gonçalves e Leonardo Eizo Saka
 
 A pergunta do trabalho é **quando vale a pena estimar uma matriz de covariância para cada classe?** Para investigá-la, comparamos QDA e LDA em simulações nas quais conhecemos a origem dos dados, mudamos a geometria das classes e variamos o tamanho do treino. Depois aplicamos os classificadores à base Pima e examinamos tanto o desempenho quanto os tipos de erro no teste.
 
-Use o guia com os [12 slides finais](slides_qda.pdf), o [roteiro de tempo](README.md) e o [enunciado do seminário](../instru%C3%A7oes/seminario_final.md).
+Use o guia com os [13 slides finais](slides_qda.pdf), o [roteiro de tempo](README.md) e o [enunciado do seminário](../instru%C3%A7oes/seminario_final.md).
 
 ## 1. Do problema à comparação (slides 1–2)
 
@@ -248,18 +248,16 @@ Rscript analise/suplemento.R
 quarto render apresentacao/slides_qda.qmd
 ```
 
-## 9. Ensaio pelos 12 slides
+## 9. Ensaio pelos 13 slides
 
 O quadro segue o [roteiro de gravação](README.md), com **9min20s de conteúdo e 40 segundos de margem**. Na abertura, os três dizem os nomes, mencionam a autorização do professor para o trio e registram a contribuição de cada integrante. Distribuam os blocos de modo que todos tenham uma fala de conteúdo.
 
 | Tempo | Slides | O que explicar em voz alta |
 | --- | --- | --- |
-| 0:00–0:45 | 1–2 | Apresentem o trio e a pergunta. Expliquem por que comparar uma covariância comum com uma por classe e por que usar simulação e dados reais. |
-| 0:45–2:30 | 3–4 | Percorram a regra da QDA em três ideias: priori, dispersão e distância ao centro. Mostrem que estimar uma matriz por classe permite uma fronteira quadrática e aumenta a contagem de 28 para 56 parâmetros de covariância. |
-| 2:30–4:30 | 5–6 | Mostrem as regiões nas elipses e nas espirais. Identifiquem KNN, Naive Bayes e SVM como comparadores da disciplina. Expliquem o resultado dos círculos pelo raio e lembrem que KNN e SVM usaram hiperparâmetros fixos nas simulações 2D. |
-| 4:30–6:15 | 7–8 | Comecem pelos dois regimes de covariância. Em $n=20$, são 10 casos por classe para sete preditores. Expliquem como ler QDA − LDA, o sinal da diferença e os traços de desvio-padrão. |
-| 6:15–8:35 | 9–11 | Identifiquem a origem da Pima, treino, teste, cinco dobras e priori positiva de 34%. Expliquem a acurácia balanceada e usem os falsos negativos ou positivos para dar sentido às métricas. |
-| 8:35–9:20 | 11–12 | Interpretem o intervalo da Pima e retomem a pergunta inicial. Mencionem a limitação da glicose e fechem com o que os cenários ensinaram sobre a escolha entre LDA e QDA. |
+| 0:00–2:38 | 1–4 | Justifiquem a escolha da QDA e expliquem o escore e a relação com LDA e Naive Bayes gaussiano. |
+| 2:38–6:04 | 5–8 | Mostrem as fronteiras simuladas e o contraste entre QDA e LDA. Separem média e desvio-padrão entre repetições. |
+| 6:04–8:10 | 9–11 | Expliquem a divisão da Pima, os erros por classe e o intervalo condicionado aos modelos ajustados. |
+| 8:10–9:20 | 12–13 | Discutam os benefícios e limites da QDA, quando considerar alternativas e o alcance das conclusões na Pima. |
 
 ### Perguntas para praticar
 
@@ -298,7 +296,7 @@ O quadro segue o [roteiro de gravação](README.md), com **9min20s de conteúdo 
 | --- | --- | --- |
 | **Slides 1–4 · Fundamentos da QDA** | Capítulo 4 do ISL com R e aula de análise discriminante do I2ML. | Explique cada termo do escore e mostre por que o termo quadrático se cancela na LDA. |
 | **Slides 5–8 · Fronteiras e tamanho do treino** | Exemplo visual do scikit-learn e capítulos 4 e 9 do ISL com R. | Compare elipses, círculos e espirais. Para cada um, diga qual característica da fronteira ajuda a separar as classes. |
-| **Slides 9–12 · Pima, métricas e incerteza** | Manual do MASS para a Pima, vídeo sobre matriz de confusão e capítulo 5 do ISL com R. | Calcule a acurácia balanceada com a [matriz do projeto](../resultados/tabelas/pima_confusao.csv) e explique o que é reamostrado no nosso [bootstrap](../analise/05_diagnosticos.R). |
+| **Slides 9–13 · Pima, métricas e incerteza** | Manual do MASS para a Pima, vídeo sobre matriz de confusão e capítulo 5 do ISL com R. | Calcule a acurácia balanceada com a [matriz do projeto](../resultados/tabelas/pima_confusao.csv) e explique o que é reamostrado no nosso [bootstrap](../analise/05_diagnosticos.R). |
 
 ### Livros
 

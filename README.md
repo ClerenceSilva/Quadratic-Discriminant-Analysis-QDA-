@@ -5,7 +5,7 @@ Vinicius de Lima Santana · João Victor Pietchaki Gonçalves · Leonardo Eizo S
 
 Investigamos como as diferenças entre covariâncias e o tamanho do treino afetam a comparação entre QDA e LDA nos cenários simulados. Comparamos com a LDA em dados simulados e na base Pima. KNN, SVM radial e Naive Bayes gaussiano completam a comparação.
 
-- [Slides para o vídeo](apresentacao/slides_qda.pdf)
+- [Slides para o vídeo](apresentacao/slides_qda.pdf) e [roteiro de falas](apresentacao/roteiro_falas_qda.md)
 - [Scripts em R](analise/) e [resultados](resultados/)
 - [Origem e descrição da base Pima](dados/)
 
