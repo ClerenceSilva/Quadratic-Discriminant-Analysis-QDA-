@@ -247,18 +247,107 @@ A igualdade $\delta_k(\mathbf{x})=\delta_j(\mathbf{x})$ define uma superfície d
 | Naive Bayes gaussiano | Covariâncias diagonais |
 | QDA | Covariâncias completas por classe |
 
-## Estimação e número de parâmetros
+## Estimação dos parâmetros
 
-$\hat\pi_k=n_k/n$, $\quad\hat\mu_k=\bar x_k$, $\quad\hat\Sigma_k=$ covariância amostral da classe $k$.
+**7. Estimadores dos parâmetros do QDA**
+
+Considere $K$ classes, $p$ preditores e $n_k$ observações da classe $k$.
+
+$$
+\underbrace{\widehat\pi_k=n_k/n}_{\text{Priori}}
+\qquad
+\underbrace{\widehat{\boldsymbol\mu}_k=\bar{\mathbf x}_k}_{\text{Média}}
+\qquad
+\underbrace{\widehat{\boldsymbol\Sigma}_k=S_k}_{\text{Covariância amostral}}
+$$
+
+**Número total de parâmetros livres do QDA**
+
+$$
+\underbrace{K-1}_{\text{Prioris}}+
+\underbrace{Kp}_{\text{Médias}}+
+\underbrace{K\frac{p(p+1)}{2}}_{\text{Covariâncias}}
+$$
+
+- As probabilidades a priori somam um.
+- Cada matriz simétrica possui $p$ variâncias e $p(p-1)/2$ covariâncias distintas.
+- Se $n_k\le p$ ou houver colinearidade, a covariância amostral é singular.
+
+## Estruturas de covariância
+
+**8. Restrições sobre as matrizes de covariância**
 
 ```{r}
-n_parametros(c(2, 7, 20, 50)) |>
-  knitr::kable(col.names = c("$p$ (preditores)", "QDA", "LDA", "Naive Bayes"),
-               align = "cccc")
+#| results: asis
+mat <- bind_rows(lapply(c("Naive Bayes", "LDA", "QDA"), function(m) {
+  expand.grid(i = 1:4, j = 1:4, classe = if (m == "LDA") "Comum" else c("Classe 1", "Classe 2")) |>
+    mutate(modelo = m, tipo = case_when(
+      i == j ~ "Variâncias",
+      m == "Naive Bayes" ~ "Zeros",
+      i > j ~ "Covariâncias livres",
+      TRUE ~ "Elementos simétricos"))
+})) |>
+  mutate(modelo = factor(modelo, levels = c("Naive Bayes", "LDA", "QDA")),
+         painel = paste(modelo, classe, sep = "\n"),
+         painel = factor(painel, levels = unique(painel)))
+g_mat <- ggplot(mat, aes(j, -i, fill = tipo)) +
+  geom_tile(colour = "white", linewidth = 0.8) +
+  geom_text(data = subset(mat, tipo == "Zeros"), label = "0", colour = DARK, size = 3) +
+  facet_wrap(~painel, nrow = 1) +
+  scale_fill_manual(values = c("Variâncias" = PRIMARY, "Covariâncias livres" = ACCENT,
+                               "Elementos simétricos" = "#C6DEDD", "Zeros" = "#F0F0F0")) +
+  coord_equal() + theme_void(base_size = 12) +
+  theme(legend.position = "bottom", legend.title = element_blank(),
+        strip.text = element_text(size = 10))
+fig_gg(g_mat, "estruturas_covariancia", w = 11, ht = 2.5, h = 0.32)
 ```
 
-- Parâmetros com $K=2$ classes: QDA cresce com $p^2$; Naive Bayes, com $p$.
-- Com $n_k \le p$ ou colinearidade na classe, $\hat\Sigma_k$ é singular, tornando-se necessária a regularização.
+| Componente | Naive Bayes | LDA | QDA |
+|:-----------|:-----------:|:---:|:---:|
+| Prioris | $K-1$ | $K-1$ | $K-1$ |
+| Médias | $Kp$ | $Kp$ | $Kp$ |
+| Covariâncias | $Kp$ | $p(p+1)/2$ | $Kp(p+1)/2$ |
+
+## Complexidade estatística e computacional
+
+**9. Crescimento do número de parâmetros ($K=2$)**
+
+:::: {.columns}
+::: {.column width="48%"}
+```{r}
+n_parametros(c(2, 7, 20, 50)) |>
+  select(p, `Naive Bayes`, LDA, QDA) |>
+  knitr::kable(col.names = c("$p$", "NB", "LDA", "QDA"), align = "cccc")
+```
+:::
+::: {.column width="52%"}
+```{r}
+#| results: asis
+g_par <- n_parametros(1:50) |>
+  pivot_longer(-p, names_to = "modelo", values_to = "parametros") |>
+  ggplot(aes(p, parametros, colour = modelo)) + geom_line(linewidth = 1) +
+  scale_colour_manual(values = c("QDA" = PRIMARY, "LDA" = ACCENT, "Naive Bayes" = WARNING)) +
+  labs(x = "Preditores", y = "Parâmetros", colour = NULL) + tema +
+  theme(legend.position = "bottom", legend.text = element_text(size = 9))
+fig_gg(g_par, "crescimento_parametros", w = 5, ht = 2.4, h = 0.29)
+```
+:::
+::::
+
+**10. Complexidade computacional dos modelos de ML**
+
+| Modelo | Ajuste | Predição individual |
+|:-------|:------:|:-------------------:|
+| Naive Bayes | $O(np)$ | $O(Kp)$ |
+| LDA | $O(np^2+p^3)$ | $O(Kp)$ |
+| QDA | $O(np^2+Kp^3)$ | $O(Kp^2)$ |
+| k-NN | $O(np)$ | $O(np)$ |
+| SVM radial | Dependente do solver | $O(sp)$ |
+
+\footnotesize
+
+$n$: tamanho amostral; $p$: preditores; $K$: classes; $s$: vetores de suporte.
+Ordens indicativas: k-NN exaustivo, SVM binário, sem seleção de hiperparâmetros.
 
 # Dados e métodos comparados
 
