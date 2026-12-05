@@ -528,46 +528,111 @@ sim |>
 ## Dados reais: Pima
 
 | Item | Valor |
-|:--------------------|:----------------------------|
-| Fonte | Pacote **MASS** (R): `Pima.tr` e `Pima.te` |
-| Origem | NIDDK (EUA); mulheres de ascendência Pima, $\ge$ 21 anos, Arizona |
+|:--|:--|
+| Fonte | MASS (R): Pima.tr e Pima.te |
+| Origem | NIDDK (EUA); mulheres de ascendência Pima, $\ge 21$ anos |
 | Treino / teste | `r nrow(pima_tr)` / `r nrow(pima_te)` observações |
-| Resposta | diabetes (*Yes* / *No*); classe positiva: *Yes* |
-| Prevalência | `r round(100 * mean(pima_tr$classe == "Yes"))`% no treino e `r round(100 * mean(pima_te$classe == "Yes"))`% no teste |
-| Preditores (7) | gestações, glicose, pressão, dobra cutânea, IMC, pedigree, idade |
+| Prevalência de diabetes | `r round(100 * mean(pima_tr$classe == 'Yes'))`% / `r round(100 * mean(pima_te$classe == 'Yes'))`% |
+| Preditores | Gestações, glicose, pressão, dobra cutânea, IMC, pedigree, idade |
 
-<!-- - Classes **desbalanceadas:** a acurácia sozinha favorece quem acerta a classe maior. -->
-<!-- - Por isso usamos também sensibilidade, especificidade e acurácia balanceada. -->
+$$
+\mathbf x_i\in\mathbb R^7,\qquad y_i\in\{0,1\}
+$$
 
-## Pima: desempenho no teste
+Classe positiva: diabetes (Yes). Classificação retrospectiva.
+
+## Pima: protocolo de avaliação
+
+$$
+\underbrace{\mathcal D_{\rm treino}}_{\text{Ajuste e validação cruzada}}
+\longrightarrow \widehat f_m
+\longrightarrow
+\underbrace{\widehat y_i=\widehat f_m(\mathbf x_i)}_{\text{Teste independente}}
+$$
+
+- Partição original do pacote MASS, comum aos cinco modelos.
+- k-NN: seleção de $k$ por leave-one-out, com padronização no treino de cada divisão.
+- SVM radial: seleção de $C$ e $\gamma$ por validação cruzada de cinco folds.
+- O teste não participa do ajuste nem da seleção de hiperparâmetros.
+
+## Pima: estrutura de dependência por classe
+
+```{r}
+#| results: asis
+vars <- setdiff(names(pima_tr), "classe")
+corr <- bind_rows(lapply(levels(pima_tr$classe), function(k) {
+  z <- as.data.frame(as.table(cor(pima_tr[pima_tr$classe == k, vars])))
+  names(z) <- c("x", "y", "r")
+  mutate(z, classe = k)
+}))
+g <- ggplot(corr, aes(x, y, fill = r)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = sprintf("%.2f", r)), size = 3) +
+  facet_wrap(~classe) + coord_equal() +
+  scale_fill_gradient2(low = WARNING, mid = "white", high = PRIMARY,
+                       limits = c(-1, 1), midpoint = 0) +
+  tema + theme(axis.title = element_blank(), legend.position = "bottom")
+fig_gg(g, "pima_correlacoes", w = 10, ht = 4, h = 0.58)
+```
+
+Correlações condicionais não nulas contrariam a independência do Naive Bayes. Diferenças entre correlações são indícios, não testes de igualdade de covariâncias.
+
+## Pima: diagnóstico de normalidade
+
+```{r}
+#| results: asis
+qq <- bind_rows(lapply(levels(pima_tr$classe), function(k) {
+  x <- as.matrix(pima_tr[pima_tr$classe == k, vars])
+  tibble(teorico = qchisq(ppoints(nrow(x)), df = ncol(x)),
+         observado = sort(mahalanobis(x, colMeans(x), cov(x))), classe = k)
+}))
+g <- ggplot(qq, aes(teorico, observado)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2, colour = WARNING) +
+  geom_point(colour = PRIMARY, size = 1.5) + facet_wrap(~classe) +
+  labs(x = "Quantis qui-quadrado (7 gl)", y = "Distâncias quadráticas") + tema
+fig_gg(g, "pima_qq", w = 10, ht = 3.6, h = 0.56)
+```
+
+Diagnóstico gráfico aproximado: médias e covariâncias estimadas no próprio treino. Desvios da reta sugerem não normalidade multivariada.
+
+## Pima: medidas de desempenho
+
+$$
+\mathrm{Acc}=\frac{VP+VN}{VP+VN+FP+FN},
+\qquad \mathrm{Sens}=\frac{VP}{VP+FN}
+$$
+
+$$
+\mathrm{Esp}=\frac{VN}{VN+FP},
+\qquad \mathrm{Acc}_{bal}=\frac{\mathrm{Sens}+\mathrm{Esp}}{2}
+$$
 
 ```{r}
 pima_res |>
   select(metodo, acuracia, acuracia_bal, sensibilidade, especificidade) |>
   mutate(across(-metodo, ~ sprintf("%.1f%%", 100 * .x))) |>
   virgula() |>
-  knitr::kable(col.names = c("Método", "Acurácia", "Acur. balanceada",
-                             "Sensibilidade", "Especificidade"),
-               align = "lcccc")
+  knitr::kable(col.names = c("Método", "Acurácia", "Acur. bal.",
+                             "Sensibilidade", "Especificidade"), align = "lcccc")
 ```
 
-<small>Partição única treino/teste. A classificação é retrospectiva e inclui a glicemia entre os sete preditores.</small>
-<!-- : diferenças pequenas entre métodos não são conclusivas -->
-
+Classe positiva: Yes. Partição única; diferenças pequenas não são conclusivas.
 
 ## Pima: fronteiras em glicose × IMC
 
 ```{r}
 #| results: asis
 pima_2d <- pima_tr |> transmute(x1 = glu, x2 = bmi, classe = classe)
-g <- fronteira_slide(malhas$pima, pima_2d, equal = FALSE) +
+malha_pima <- malhas$pima
+if (!"LDA" %in% as.character(malha_pima$metodo)) {
+  malha_pima <- bind_rows(malha_pima, calcular_malha(pima_2d, metodos = "LDA"))
+}
+g <- fronteira_slide(malha_pima, pima_2d, equal = FALSE) +
   labs(x = "Glicose", y = "IMC")
-fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.7)
+fig_gg(g, "fr_pima", w = 13, ht = 4.2, h = 0.62)
 ```
 
-<small>Ajuste em apenas dois preditores: glicose e IMC.</small>
-<!-- (os modelos da tabela anterior usam os 7) -->
-
+Fronteiras ajustadas com dois preditores; a tabela anterior utiliza sete. Acurácias nas facetas referem-se ao treino.
 
 # Custo computacional
 
@@ -580,45 +645,43 @@ resumir_tempos(sim, por = "metodo") |>
                align = "lcc")
 ```
 
-<small>Mediana (intervalo interquartil) nos simulados: treino com 300 observações, predição de 3.000. Operações rápidas foram medidas em lotes.</small>
+Mediana e intervalo interquartil: treino com 300 observações e teste com 3.000.
 
-- **QDA e Naive Bayes:** ajuste em forma fechada. A predição não depende de $n$, o tamanho do treino.
-- **k-NN:** com $k$ fixo, o ajuste é simples, mas o custo da predição cresce com $n$.
-- **SVM radial:** ajuste mais caro neste experimento, incluindo a escolha de $\gamma$ e $C$.
-- O ajuste de k-NN e SVM **inclui** a escolha de hiperparâmetros.
+- Ajuste de k-NN e SVM inclui seleção de hiperparâmetros.
+- Predição de QDA, LDA e NB independe de $n$ após o ajuste.
+- k-NN exaustivo: $O(np)$ por observação; SVM radial: $O(sp)$.
+
+## Escalabilidade computacional
+
+```{r}
+#| results: asis
+fig_gg(plot_custo(res_custo, n_teste = 2000L) + tamanho,
+       "custo_n", w = 13, ht = 4, h = 0.62)
+```
+
+Medianas dos tempos registrados, em escala logarítmica; teste fixo de 2.000 observações. Ajuste inclui seleção de hiperparâmetros quando aplicável.
 
 # Análise crítica
 
-## Pontos fortes e limitações
+## Comparação dos modelos de ML
 
-:::: {.columns}
-::: {.column width="50%"}
-**Pontos fortes**
+| Característica | NB | LDA | QDA | k-NN | SVM radial |
+|:--|:--:|:--:|:--:|:--:|:--:|
+| Covariância explícita | Diagonal | Comum | Por classe | -- | -- |
+| Fronteira típica | Quadrática | Linear | Quadrática | Local | Flexível |
+| Predição independe de $n$ | Sim | Sim | Sim | Não | Depende de $s$ |
+| Seleção de hiperparâmetros | Não | Não | Não | Sim | Sim |
 
-- Ajuste em forma fechada, rápido e sem hiperparâmetros.
-- Probabilidades a posteriori; modelo interpretável.
-- Ótima com normais de covariâncias distintas, parâmetros conhecidos e custos de erro iguais.
-- Captura a **correlação entre preditores**.
-- Classifica mais de duas classes naturalmente.
-:::
-::: {.column width="50%"}
-**Limitações**
-
-- Muitos parâmetros ($\approx Kp^2/2$): alta variância se $n$ é pequeno ou $p$ é grande.
-- Sensível a não normalidade e a outliers.
-- Descreve cada classe pela média e pela covariância.
-- Fronteiras restritas a superfícies quadráticas (cônicas no plano).
-:::
-::::
+**QDA:** ajuste em forma fechada, probabilidades a posteriori e correlações por classe; sensível a outliers, não normalidade e alta dimensão.
 
 # Conclusão
 
 ## Principais conclusões
 
-1. **Modelo:** a QDA permite uma covariância por classe e gera fronteiras quadráticas, com ajuste em forma fechada.
-2. **Quando funciona:** classes aproximadamente normais, covariâncias distintas.
-3. **Quando falha:** pode ter desempenho ruim com classes multimodais, fronteiras complexas como a espiral ou outliers que distorcem médias e covariâncias.
-4. **Comparações:** mais flexível que o Naive Bayes por modelar correlações. Nos simulados, teve menor custo total de ajuste e predição que k-NN e SVM radial.
+- **Desempenho preditivo:** QDA é adequado a classes gaussianas com covariâncias distintas; fronteiras complexas podem favorecer k-NN e SVM radial.
+- **Complexidade estatística:** a flexibilidade do QDA exige $Kp(p+1)/2$ parâmetros de covariância, aumentando a variância quando a amostra é pequena.
+- **Complexidade computacional:** ajuste em forma fechada e predição independente do tamanho do treino; comparar tempos considerando a seleção de hiperparâmetros.
+- **Dados reais:** resultados de uma única partição não estabelecem superioridade universal.
 
 <!-- > com $n$ pequeno ou $p$ grande, considerar versões regularizadas (RDA) ou métodos não paramétricos. -->
 
