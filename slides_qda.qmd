@@ -363,10 +363,70 @@ g <- bind_rows(dados, .id = "cenario") |>
   facet_wrap(~ cenario, scales = "free", nrow = 1,
              labeller = label_wrap_gen(width = 18)) +
   labs(colour = "Classe", x = NULL, y = NULL) + tema + tamanho
-fig_gg(g, "cenarios", w = 13, ht = 3.6, h = 0.62)
+fig_gg(g, "cenarios", w = 13, ht = 3.6, h = 0.54)
 ```
 
-<small>400 observações por cenário, classes balanceadas. Elipses com covariâncias diferentes. Círculos concêntricos. Espirais. Duas normais com a mesma $\Sigma$.</small>
+<small>Classes balanceadas. Visualização: 400 observações por cenário. Experimentos: 20 repetições, com 300 observações de treino e 3.000 de teste por repetição.</small>
+
+## Processos geradores: cenários gaussianos
+
+**Elipses com covariâncias diferentes**
+
+$$
+\mathbf X\mid Y=A\sim\mathcal N_2\left(
+\begin{pmatrix}0\\0\end{pmatrix},
+\begin{pmatrix}1&0{,}8\\0{,}8&1\end{pmatrix}\right),
+\quad
+\mathbf X\mid Y=B\sim\mathcal N_2\left(
+\begin{pmatrix}1{,}5\\0\end{pmatrix},
+\begin{pmatrix}1&-0{,}8\\-0{,}8&1\end{pmatrix}\right)
+$$
+
+Hipótese favorável ao **QDA**: normalidade e covariâncias distintas.
+
+**Gaussianas com mesma covariância**
+
+$$
+\mathbf X\mid Y=k\sim\mathcal N_2\left(\boldsymbol\mu_k,
+\begin{pmatrix}1&0{,}5\\0{,}5&1\end{pmatrix}\right)
+$$
+
+$$
+\boldsymbol\mu_A=(0,0)^\top,\qquad \boldsymbol\mu_B=(2,1)^\top
+$$
+
+Hipótese favorável ao **LDA**: normalidade e covariância comum.
+
+## Processos geradores: cenários não gaussianos
+
+**Círculos concêntricos**
+
+$$
+R_A\sim\mathcal N(1;0{,}4^2),\quad R_B\sim\mathcal N(3;0{,}5^2),
+\quad \Theta\sim U(0,2\pi)
+$$
+
+$$
+\mathbf X_k=R_k(\cos\Theta,\sin\Theta)^\top,\quad R_k\perp\Theta
+$$
+
+Fronteira circular apesar da não normalidade.
+
+**Espirais**
+
+$$
+\Theta\sim U(0{,}3\pi;3\pi),\quad
+\boldsymbol\varepsilon\sim\mathcal N_2(\mathbf 0,0{,}4^2 I_2),
+\quad \Theta\perp\boldsymbol\varepsilon
+$$
+
+$$
+\mathbf Z=\Theta(\cos\Theta,\sin\Theta)^\top+\boldsymbol\varepsilon,
+\quad \mathbf X_A\overset d=\mathbf Z,\quad
+\mathbf X_B\overset d=-\mathbf Z
+$$
+
+Fronteiras complexas: cenário potencialmente favorável ao k-NN e SVM radial.
 
 ## Métodos comparados e métricas
 
