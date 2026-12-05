@@ -180,46 +180,72 @@ Smith (1947): discriminação entre populações com diferentes estruturas de co
 - Critérios: desempenho preditivo, fronteiras de decisão e custo computacional.
 
 
-# Método
+# Fundamentação estatística do QDA
 
-## Modelo
+## Modelo probabilístico
 
-$$
-P(y=k \mid x) = \frac{f(x \mid y=k)P(y=k)}{f(x)} = \frac{f(x \mid y=k)P(y=k)}{\sum_l f(x \mid y=l)\,P(y=l)}
-$$
+**1. Especificação do modelo**
 
-> A partir do teorema de Bayes, selecionamos um $k$ que maximiza a probabilidade a posteriori
-
-Para o QDA, $f(x\mid y=k)$ é a densidade de uma normal multivariada.
+Considere $K$ classes e um vetor de $p$ preditores.
 
 $$
-f(x \mid y=k) = \frac{1}{(2\pi)^{p/2} |\Sigma_k|^{1/2}}\exp\left(-\frac{1}{2} (x-\mu_k)^T \Sigma_k^{-1} (x-\mu_k)\right)
+\mathbf{X}\mid Y=k\sim\mathcal{N}_p(\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k),
+\qquad P(Y=k)=\pi_k,\quad \sum_{k=1}^{K}\pi_k=1
 $$
 
-- Cada classe $k$ tem a **sua** média $\mu_k$ e a **sua** covariância $\Sigma_k$.
-- $\pi_k = P(y = k)$: probabilidade a priori da classe.
-- Classifica-se na classe de maior probabilidade a posteriori.
+Cada classe possui seu próprio vetor de médias e matriz de covariância.
+
+**2. Teorema de Bayes**
+
+$$
+P(Y=k\mid\mathbf{X}=\mathbf{x})=
+\frac{f_k(\mathbf{x})\pi_k}{\sum_{j=1}^{K}f_j(\mathbf{x})\pi_j}
+$$
+
+**3. Regra de classificação**
+
+$$
+\widehat{y}(\mathbf{x})=
+\arg\max_k P(Y=k\mid\mathbf{X}=\mathbf{x})
+=\arg\max_k f_k(\mathbf{x})\pi_k
+$$
+
+O denominador é comum às classes; sob perda 0–1, escolhe-se a maior probabilidade a posteriori.
 
 ## Função discriminante quadrática
 
+**4. Densidade normal multivariada**
+
 $$
-\begin{aligned}
-\log P(y=k \mid x)
-&= \log f(x \mid y=k) + \log P(y=k) - \log f(x)\\
-&= \delta_k(x) + C(x),\\
-\delta_k(x)
-&= -\frac{1}{2}\log|\Sigma_k|
-   -\frac{1}{2}(x-\mu_k)^T\Sigma_k^{-1}(x-\mu_k)
-   + \log P(y=k),\\
-\hat y(x) &= \arg\max_k\,\delta_k(x).
-\end{aligned}
+f_k(\mathbf{x})=
+\frac{\exp\left\{-\frac12(\mathbf{x}-\boldsymbol{\mu}_k)^\top
+\boldsymbol{\Sigma}_k^{-1}(\mathbf{x}-\boldsymbol{\mu}_k)\right\}}
+{(2\pi)^{p/2}|\boldsymbol{\Sigma}_k|^{1/2}}
 $$
 
-- $C(x)$ reúne os termos que são iguais para todas as classes.
-- $(x-\mu_k)^T \Sigma_k^{-1} (x-\mu_k)$ é a distância de Mahalanobis ao quadrado.
-- Fronteira entre $k$ e $l$: $\delta_k(x)=\delta_l(x)$, uma **superfície quadrática** em $x$.
-- Se $\Sigma_k=\Sigma$ para todo $k$, o termo quadrático se cancela e se torna uma análise discriminante linear.
-- No modelo gaussiano, covariâncias diagonais implicam independência condicional e dão o classificador Naive Bayes gaussiano.
+**5. Função discriminante**
+
+Aplicando o logaritmo e eliminando os termos comuns às classes:
+
+$$
+\delta_k(\mathbf{x})=\log\pi_k-\frac12\log|\boldsymbol{\Sigma}_k|
+-\frac12(\mathbf{x}-\boldsymbol{\mu}_k)^\top
+\boldsymbol{\Sigma}_k^{-1}(\mathbf{x}-\boldsymbol{\mu}_k)
+$$
+
+$$
+\widehat{y}(\mathbf{x})=\arg\max_k\delta_k(\mathbf{x})
+$$
+
+**6. Fronteiras de decisão e casos particulares**
+
+A igualdade $\delta_k(\mathbf{x})=\delta_j(\mathbf{x})$ define uma superfície de grau no máximo dois.
+
+| Método | Estrutura de covariância |
+|:-------|:-------------------------|
+| LDA | Covariância comum às classes |
+| Naive Bayes gaussiano | Covariâncias diagonais |
+| QDA | Covariâncias completas por classe |
 
 ## Estimação e número de parâmetros
 
