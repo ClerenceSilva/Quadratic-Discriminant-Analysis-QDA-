@@ -160,13 +160,25 @@ ggsave("slides_figs/custo_n.png", plot_custo(res_custo, n_teste = 2000L) + taman
 
 # Introdução
 
-## Escolha
+## Motivação e objetivos
 
-<!-- **Ideia:** classificar com o Teorema de Bayes, modelando cada classe por uma **normal multivariada com média e covariância próprias**. -->
+**Contextualização histórica**
 
-- **Extensão** do Naive Bayes gaussiano.
-- **Fronteira em forma fechada** permite ver exatamente o que o método consegue representar.
-- **Dilema viés–variância:** mais flexível que covariâncias iguais, porém com muito mais parâmetros.
+Smith (1947): discriminação entre populações com diferentes estruturas de covariância, permitindo fronteiras de decisão quadráticas.
+
+**Por que estudar o QDA?**
+
+- Método não abordado durante a disciplina.
+- **Generalização do Naive Bayes gaussiano**, relaxando a hipótese de independência condicional entre preditores.
+- Combina modelagem probabilística, fronteiras quadráticas e estimação em forma fechada.
+
+**Pergunta de pesquisa**
+
+> Em quais cenários o QDA apresenta vantagens ou limitações frente aos métodos estudados em sala de aula?
+
+- Métodos comparados: k-NN, SVM radial e Naive Bayes.
+- Critérios: desempenho preditivo, fronteiras de decisão e custo computacional.
+
 
 # Método
 
